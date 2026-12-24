@@ -2,7 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { Dialog as D, Tabs as T } from 'radix-ui';
 import { AlertTriangle, LoaderCircle, WifiOff, X } from 'lucide-react';
-import { useId, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactElement, type ReactNode, cloneElement } from 'react';
+import { useId, useRef, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactElement, type ReactNode, cloneElement } from 'react';
 import { toast } from 'sonner';
 import { messageOf, NetworkError } from '@/lib/api';
 import { title } from '@/lib/format';
@@ -29,8 +29,10 @@ export function Field({ label, hint, error, children, className }: { label: stri
   return <div className={className}><label htmlFor={id} className="mb-1.5 block text-sm font-medium">{label}</label>{cloneElement(children, { id, 'aria-invalid': !!error || undefined, 'aria-describedby': error || hint ? `${id}-d` : undefined })}{(error || hint) && <p id={`${id}-d`} className={clsx('mt-1.5 text-sm', error ? 'text-bad' : 'text-ink-3')}>{error ?? hint}</p>}</div>;
 }
 export function Modal({ open, onClose, title: t, description, children, wide }: { open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode; wide?: boolean }) {
+  // These dialogs are opened by state rather than a Radix trigger, so remember what had focus and give it back.
+  const opener = useRef<HTMLElement | null>(null);
   return <D.Root open={open} onOpenChange={(o) => { if (!o) onClose(); }}><D.Portal><D.Overlay className="fixed inset-0 z-40 bg-[#0a0c1b]/60" />
-    <D.Content {...(description ? {} : { 'aria-describedby': undefined })} className={clsx('animate-sheet fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-2xl bg-surface p-5 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100vw-3rem)] sm:-translate-1/2 sm:rounded-2xl sm:p-6', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')}>
+    <D.Content onOpenAutoFocus={() => { opener.current = document.activeElement as HTMLElement; }} onCloseAutoFocus={(e) => { e.preventDefault(); if (opener.current?.isConnected) opener.current.focus(); }} {...(description ? {} : { 'aria-describedby': undefined })} className={clsx('animate-sheet fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-2xl bg-surface p-5 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100vw-3rem)] sm:-translate-1/2 sm:rounded-2xl sm:p-6', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')}>
       <div className="mb-4 flex items-start justify-between gap-4"><div><D.Title className="text-lg font-semibold">{t}</D.Title>{description && <D.Description className="mt-1 text-ink-2">{description}</D.Description>}</div><D.Close asChild><IconButton label="Close" className="-mt-2 -mr-2"><X className="size-5" /></IconButton></D.Close></div>{children}
     </D.Content></D.Portal></D.Root>;
 }
@@ -64,7 +66,7 @@ export function Tabs({ tabs, value, onChange }: { tabs: { id: string; label: str
 }
 /** Scrolls inside its own container on small screens, so the page never does. */
 export function Table({ head, children, label }: { head: (string | [string, 'right'])[]; children: ReactNode; label: string }) {
-  return <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label}><table className="w-full min-w-[36rem] border-collapse text-left text-[15px] [&_td]:border-t [&_td]:border-line [&_td]:px-4 [&_td]:py-3 [&_td]:align-top"><thead><tr>{head.map((h, i) => { const [l, a] = Array.isArray(h) ? h : [h, '']; return <th key={i} scope="col" className={clsx('px-4 py-2 text-sm font-medium whitespace-nowrap text-ink-3', a && 'text-right')}>{l || <span className="sr-only">Actions</span>}</th>; })}</tr></thead><tbody>{children}</tbody></table></div>;
+  return <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={label}><table className="w-full min-w-[36rem] border-collapse text-left text-[15px] [&_td]:border-t [&_td]:border-line [&_td]:px-4 [&_td]:py-3 [&_td]:align-top"><thead><tr>{head.map((h, i) => { const [l, a] = Array.isArray(h) ? h : [h, '']; return <th key={i} scope="col" className={clsx('px-4 py-2 text-sm font-medium whitespace-nowrap text-ink-3', a && 'text-right')}>{l || <span className="sr-only">Actions</span>}</th>; })}</tr></thead><tbody>{children}</tbody></table></div>;
 }
 export const Pager = ({ page, size, total, onPage }: { page: number; size: number; total: number; onPage: (p: number) => void }) => total <= size ? null : <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-sm text-ink-2"><span className="num">{page * size + 1} to {Math.min(total, (page + 1) * size)} of {total.toLocaleString('en-IN')}</span><span className="flex gap-2"><Button tone="plain" size="sm" disabled={!page} onClick={() => onPage(page - 1)}>Previous</Button><Button tone="plain" size="sm" disabled={(page + 1) * size >= total} onClick={() => onPage(page + 1)}>Next</Button></span></div>;
 /** Occupancy bar: colour, number and words all say the same thing. */
