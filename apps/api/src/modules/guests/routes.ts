@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { guestSchema, PASS_TYPES } from '@festos/shared';
+import { accessSchema, guestSchema, PASS_TYPES, ZONES } from '@festos/shared';
 import { allow, h, idParam, inviteLimiter, me, pageOf, parse } from '../../middleware/http.ts';
 import * as g from './service.ts';
-import { listPasses, myPass, setPass } from '../passes/service.ts';
+import { listPasses, myPass, passScans, setAccess, setPass, tracker } from '../passes/service.ts';
 
 const note = z.object({ note: z.string().trim().max(500).default('') });
 const answer = z.enum(['accept', 'decline']);
@@ -26,6 +26,9 @@ invitationRoutes.post('/:token/:answer', h((req) => g.respondByToken(parse(token
 
 export const passRoutes = Router();
 passRoutes.get('/me', h((req) => myPass(me(req))));
-passRoutes.get('/', allow('admin'), h((req) => listPasses(me(req), { search: parse(z.string().max(80).optional(), req.query.search), type: parse(z.enum(PASS_TYPES).optional(), req.query.type || undefined), ...pageOf(req) })));
+passRoutes.get('/', allow('admin'), h((req) => listPasses(me(req), { search: parse(z.string().max(80).optional(), req.query.search), type: parse(z.enum(PASS_TYPES).optional(), req.query.type || undefined), where: parse(z.enum(['inside', 'left', 'never', ...ZONES]).optional(), req.query.where || undefined), ...pageOf(req) })));
+passRoutes.get('/tracker', allow('admin'), h((req) => tracker(me(req))));
+passRoutes.get('/:id/scans', allow('admin'), h((req) => passScans(me(req), idParam(req))));
+passRoutes.put('/:id/access', allow('admin'), h((req) => setAccess(me(req), idParam(req), parse(accessSchema, req.body).zones)));
 passRoutes.post('/:id/revoke', allow('admin'), h((req) => setPass(me(req), idParam(req), 'revoke')));
 passRoutes.post('/:id/regenerate', allow('admin'), h((req) => setPass(me(req), idParam(req), 'regenerate')));

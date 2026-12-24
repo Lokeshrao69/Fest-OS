@@ -1,4 +1,4 @@
-import { PASS_ZONES, type PassType, type Role } from '@festos/shared';
+import { PASS_ZONES, type PassType, type Role, type Zone } from '@festos/shared';
 import { db, withTx, type Db, type Row } from '../../database/pool.ts';
 import { passCredential, shortCode } from '../../security/tokens.ts';
 import type { Actor } from '../../security/session.ts';
@@ -31,9 +31,38 @@ export async function guestPass(guestId: string) {
   const p = await db.one(`${SELECT} WHERE p.guest_id = $1`, [guestId]);
   return p ? withCredential(p) : null;
 }
-export const listPasses = (a: Actor, f: { search?: string; type?: string; limit: number; offset: number }) =>
-  db.q(`${SELECT} WHERE p.festival_id = $1 AND ($2::text IS NULL OR p.holder_name ILIKE '%' || $2 || '%' OR p.serial ILIKE '%' || $2 || '%') AND ($3::text IS NULL OR p.pass_type = $3) ORDER BY p.created_at DESC, p.id LIMIT $4 OFFSET $5`,
-    [a.festivalId, f.search || null, f.type || null, f.limit, f.offset]);
+/** `where` is an entry point (inside it now), 'inside' (anywhere on campus), 'left' or 'never' (not arrived). */
+export const listPasses = (a: Actor, f: { search?: string; type?: string; where?: string; limit: number; offset: number }) =>
+  db.q(`SELECT q.*, s.created_at AS last_scan_at, s.checkpoint AS last_scan_place, s.direction AS last_scan_direction, count(*) OVER () AS total FROM (${SELECT} WHERE p.festival_id = $1) q
+      LEFT JOIN LATERAL (SELECT x.created_at, x.direction, c.name AS checkpoint FROM scans x JOIN checkpoints c ON c.id = x.checkpoint_id WHERE x.pass_id = q.id AND x.result IN ('approved','exit_recorded') ORDER BY x.id DESC LIMIT 1) s ON true
+    WHERE ($2::text IS NULL OR q.holder_name ILIKE '%' || $2 || '%' OR q.serial ILIKE '%' || $2 || '%') AND ($3::text IS NULL OR q.pass_type = $3)
+      AND CASE coalesce($4::text, '') WHEN '' THEN true WHEN 'inside' THEN q.inside IS NOT NULL WHEN 'left' THEN q.inside IS NULL AND s.created_at IS NOT NULL WHEN 'never' THEN s.created_at IS NULL
+        ELSE EXISTS (SELECT 1 FROM admissions m JOIN venues v ON v.id = m.venue_id WHERE m.pass_id = q.id AND m.exited_at IS NULL AND v.zone = $4) END
+    ORDER BY s.created_at DESC NULLS LAST, q.holder_name, q.id LIMIT $5 OFFSET $6`, [a.festivalId, f.search || null, f.type || null, f.where || null, f.limit, f.offset]);
+
+/** One person's movements between entry points, newest first. */
+export async function passScans(a: Actor, id: string) {
+  if (!(await db.one('SELECT 1 FROM passes WHERE id = $1 AND festival_id = $2', [id, a.festivalId]))) throw notFound('Pass');
+  return db.q('SELECT s.id, s.direction, s.result, s.created_at, c.name AS checkpoint FROM scans s JOIN checkpoints c ON c.id = s.checkpoint_id WHERE s.pass_id = $1 ORDER BY s.id DESC LIMIT 100', [id]);
+}
+export async function tracker(a: Actor) {
+  const [points, totals] = await Promise.all([
+    db.q(`SELECT v.id, v.zone, v.name AS venue, v.occupancy, v.capacity, v.admissions_paused, count(s.id) FILTER (WHERE s.result = 'approved') AS entries, count(DISTINCT s.pass_id) FILTER (WHERE s.result = 'approved') AS people,
+        count(s.id) FILTER (WHERE s.result NOT IN ('approved','exit_recorded')) AS refused
+      FROM venues v LEFT JOIN scans s ON s.venue_id = v.id WHERE v.festival_id = $1 AND v.zone IS NOT NULL GROUP BY v.id ORDER BY array_position(ARRAY['campus','auditorium','lawns','backstage','pit'], v.zone)`, [a.festivalId]),
+    db.one(`SELECT (SELECT count(*) FROM passes WHERE festival_id = $1 AND status = 'active') AS passes, (SELECT count(DISTINCT pass_id) FROM admissions WHERE festival_id = $1) AS arrived,
+      (SELECT count(DISTINCT pass_id) FROM admissions WHERE festival_id = $1 AND exited_at IS NULL) AS inside`, [a.festivalId]),
+  ]);
+  return { points, totals };
+}
+export const setAccess = (a: Actor, id: string, zones: Zone[]) => withTx(async (tx) => {
+  const before = await tx.one('SELECT zones, user_id FROM passes WHERE id = $1 AND festival_id = $2 FOR UPDATE', [id, a.festivalId]);
+  if (!before) throw notFound('Pass');
+  await tx.q('UPDATE passes SET zones = $2 WHERE id = $1', [id, zones]);
+  await audit(tx, a, 'pass.access', 'pass', id, { from: before.zones, to: zones });
+  tx.afterCommit(() => { emit(rooms.ops(a.festivalId), 'passes'); if (before.userId) emit(rooms.user(before.userId), 'passes'); });
+  return { id, zones };
+});
 
 export const setPass = (a: Actor, id: string, action: 'revoke' | 'regenerate') => withTx(async (tx) => {
   const p = await tx.one(action === 'revoke'
