@@ -8,6 +8,7 @@ import { createSession, type Actor } from '../../apps/api/src/security/session.t
 import { buildWorld, synthetic, type World } from '../../apps/api/src/modules/simulation/world.ts';
 import { settleTopup, startTopup } from '../../apps/api/src/modules/wallet/service.ts';
 import { reconcile } from '../../apps/api/src/modules/wallet/ledger.ts';
+import type { Role } from '@festos/shared';
 import { expect } from 'vitest';
 
 export { db, pool, withTx };
@@ -16,7 +17,7 @@ export const listen = () => new Promise<void>((r) => { server.listen(0, '127.0.0
 export const closeAll = async () => { await new Promise((r) => { server.close(r); server.closeAllConnections(); }); await pool.end(); };
 export const key = () => randomUUID();
 export const world = (name = 't') => withTx((tx) => buildWorld(tx, `${name}-${randomUUID().slice(0, 8)}`, 'Test festival'));
-export const person = (w: World, role: 'attendee' | 'club' | 'guest' = 'attendee') => withTx((tx) => synthetic(tx, w.festivalId, role, 'Test Person'));
+export const person = (w: World, role: Role = 'attendee') => withTx((tx) => synthetic(tx, w.festivalId, role, 'Test Person'));
 export const fund = async (a: Actor, paise: number) => { const t = await startTopup(a, paise, key()); await settleTopup(a, t.id, 'success'); };
 
 /** HTTP client carrying a real session cookie and CSRF token for the given actor. */

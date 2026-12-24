@@ -5,10 +5,13 @@ import { as } from './support';
 const ROUTES: Record<string, string[]> = {
   '': ['/', '/login', '/register', '/schedule', '/nowhere'],
   kabir: ['/app', '/app/events', '/app/plan', '/app/wallet', '/app/pay', '/app/pass', '/app/map', '/app/notifications', '/app/profile', '/app/report'],
-  'music.club': ['/club', '/club/calendar', '/club/bookings', '/club/bookings/new', '/club/events', '/club/guests', '/club/map', '/club/notifications'],
-  'rolls.vendor': ['/vendor', '/vendor/payments', '/vendor/sales', '/vendor/menu', '/vendor/stall'],
-  security: ['/security', '/security/recent', '/security/occupancy', '/security/incidents'],
+  'music.club': ['/club', '/club/calendar', '/club/bookings', '/club/bookings/new', '/club/events', '/club/guests', '/club/map', '/club/pass', '/club/notifications'],
+  'rolls.vendor': ['/vendor', '/vendor/payments', '/vendor/sales', '/vendor/menu', '/vendor/stall', '/vendor/pass'],
+  security: ['/security', '/security/recent', '/security/occupancy', '/security/incidents', '/security/pass'],
   guest: ['/guest'],
+  'su.president': ['/admin', '/admin/fest', '/admin/pass', '/admin/bookings', '/admin/incidents', '/admin/finance', '/admin/guests'],
+  'su.gensec': ['/admin', '/admin/fest', '/admin/pass', '/admin/bookings', '/admin/incidents', '/admin/venues', '/admin/vendors'],
+  'su.cultsec': ['/admin', '/admin/fest', '/admin/pass', '/admin/bookings', '/admin/incidents', '/admin/calendar', '/admin/guests'],
   admin: ['/admin', '/admin/bookings', '/admin/calendar', '/admin/venues', '/admin/map', '/admin/guests', '/admin/fest', '/admin/scanner', '/admin/finance', '/admin/finance?tab=ledger', '/admin/finance?tab=refunds', '/admin/vendors', '/admin/users', '/admin/incidents', '/admin/announcements', '/admin/security', '/admin/audit', '/admin/festpulse', '/admin/demo', '/admin/settings', '/admin/notifications'],
 };
 test.describe.configure({ mode: 'parallel' });

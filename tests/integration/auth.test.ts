@@ -17,7 +17,7 @@ describe('seed data', () => {
   });
 });
 describe('authentication', () => {
-  it.each([['admin', 'admin'], ['music.club', 'club'], ['rolls.vendor', 'vendor'], ['aanya', 'attendee'], ['security', 'security'], ['guest', 'guest']])('%s signs in with role %s', async (who, role) => {
+  it.each([['admin', 'admin'], ['su.president', 'su_president'], ['su.gensec', 'su_gensec'], ['su.cultsec', 'su_cultsec'], ['music.club', 'club'], ['rolls.vendor', 'vendor'], ['aanya', 'attendee'], ['security', 'security'], ['guest', 'guest']])('%s signs in with role %s', async (who, role) => {
     const r = await login(`${who}@demo.festos.example`).expect(200);
     expect(r.body.data.user.role).toBe(role);
     expect(r.headers['set-cookie'][0]).toMatch(/HttpOnly/); expect(r.headers['set-cookie'][0]).toMatch(/SameSite=Lax/);

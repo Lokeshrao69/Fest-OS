@@ -50,6 +50,32 @@ describe('check-in', () => {
     expect(await r(scanOut(guard, c, 'campus'))).toBe('exit_recorded'); expect([await occupancy('campus'), await occupancy('library-lawns')]).toEqual([0, 0]);
     const o = (await admin.get('/admin/occupancy')).body.data; for (const v of o) expect(v.occupancy).toBe(v.counted); expect(o.find((v: { name: string }) => v.name === 'Main Auditorium').visits).toBe(1);
   });
+  it('opens each stage once a day for an audience pass, and staff can allow one more entry', async () => {
+    const p = await person(w); const c = passCredential(p.passId!, 1); const mine = await api(p); const go = async (venue: string, scan = scanIn) => (await scan(guard, c, venue)).body.data.result; const id = p.passId!;
+    expect(await go('library-lawns')).toBe('approved'); expect(await go('library-lawns', scanOut)).toBe('exit_recorded'); expect(await go('library-lawns')).toBe('already_used'); expect(await occupancy('library-lawns')).toBe(0);
+    expect(await go('main-auditorium')).toBe('approved'); expect(await go('library-lawns')).toBe('already_used'); expect(await occupancy('main-auditorium')).toBe(1); // a refusal does not move them
+    expect((await mine.get('/passes/me')).body.data.usedToday.sort()).toEqual(['auditorium', 'lawns']);
+    expect(await go('campus')).toBe('approved'); await go('campus', scanOut); expect(await go('campus')).toBe('approved'); // the gate can be used again
+    for (const x of [guard, mine, await api(w.clubs[0])]) await x.post(`/passes/${id}/readmit`, { zone: 'lawns' }).expect(403);
+    await admin.post(`/passes/${id}/readmit`, { zone: 'lawns' }).expect(200); expect(await go('library-lawns')).toBe('approved'); await go('library-lawns', scanOut); expect(await go('library-lawns')).toBe('already_used');
+    await db.q(`UPDATE admissions SET entered_at = entered_at - interval '1 day', exited_at = exited_at - interval '1 day' WHERE pass_id=$1`, [id]); expect(await go('library-lawns')).toBe('approved');
+  });
+  it('lets a counted person back in after staff allow it, and keeps the head count right', async () => {
+    const p = await person(w); const c = passCredential(p.passId!, 1); await scanIn(guard, c, 'main-auditorium'); expect((await scanIn(guard, c, 'main-auditorium')).body.data.result).toBe('already_inside');
+    await admin.post(`/passes/${p.passId}/readmit`, { zone: 'auditorium' }).expect(200); expect(await occupancy('main-auditorium')).toBe(0);
+    const rs = await Promise.all(Array.from({ length: 6 }, () => scanIn(guard, c, 'main-auditorium'))); expect(rs.filter((r) => r.body.data.result === 'approved')).toHaveLength(1); expect(await occupancy('main-auditorium')).toBe(1);
+  });
+  it('lets people return from the pit to the lawns, and working passes come and go', async () => {
+    const p = await person(w); const c = passCredential(p.passId!, 1); await admin.put(`/passes/${p.passId}/access`, { zones: ['campus', 'lawns', 'pit'] }).expect(200); const go = async (cred: string, v: string) => (await scanIn(guard, cred, v)).body.data.result;
+    expect([await go(c, 'library-lawns'), await go(c, 'pit'), await go(c, 'library-lawns'), await go(c, 'pit')]).toEqual(['approved', 'approved', 'approved', 'already_used']);
+    const crew = passCredential((await person(w, 'su_cultsec')).passId!, 1); for (let i = 0; i < 2; i++) { expect(await go(crew, 'library-lawns')).toBe('approved'); await scanOut(guard, crew, 'library-lawns'); }
+  });
+  it('restores a revoked pass with the same QR, but not for a cancelled guest', async () => {
+    const p = await person(w); const c = passCredential(p.passId!, 1); await admin.post(`/passes/${p.passId}/revoke`).expect(200); expect((await scanIn(guard, c, 'campus')).body.data.result).toBe('revoked');
+    await admin.post(`/passes/${p.passId}/restore`).expect(200); expect((await scanIn(guard, c, 'campus')).body.data.result).toBe('approved');
+    const { id } = (await admin.post('/guests', guest())).body.data; const token = (await admin.post(`/guests/${id}/invitations`)).body.data.path.split('/').pop(); await pub('post', `${token}/accept`).expect(200); await admin.post(`/guests/${id}/cancel`).expect(200);
+    const pass = (await db.one('SELECT id FROM passes WHERE guest_id=$1', [id]))!.id; await admin.post(`/passes/${pass}/restore`).expect(409); await admin.post(`/passes/${pass}/regenerate`).expect(409);
+  });
   it('explains every refusal', async () => {
     const p = await person(w); const c = passCredential(p.passId!, 1); const result = async (cred: string, v = 'main-auditorium') => (await scanIn(guard, cred, v)).body.data.result;
     expect(await result(c.slice(0, -2) + 'xx')).toBe('invalid'); expect(await result('hello world')).toBe('invalid'); expect(await result(c, 'backstage')).toBe('wrong_zone');
@@ -97,7 +123,7 @@ describe('operations', () => {
     for (const c of [p, club, vendor, guard, admin]) expect(await bst(c)).toMatchObject({ minutes: 40, setBy: expect.stringContaining('(sim)') });
     for (const c of [p, vendor, guard]) await c.put('/bst', { minutes: 0 }).expect(403);
     for (const minutes of [-5, 601, 1.5, '10']) await admin.put('/bst', { minutes }).expect(400);
-    await admin.put('/bst', { minutes: 0 }).expect(200); expect(await bst(p)).toMatchObject({ minutes: 0, setBy: 'Organisers' });
+    await admin.put('/bst', { minutes: 0 }).expect(200); expect(await bst(p)).toMatchObject({ minutes: 0, setBy: 'Administrator' });
     expect((await (await api((await world()).operator)).get('/bst')).body.data.minutes).toBeNull(); // another festival is unaffected
     await db.q(`UPDATE festivals SET bst_set_at = now() - interval '13 hours' WHERE id=$1`, [w.festivalId]); expect((await bst(p)).minutes).toBeNull();
   });

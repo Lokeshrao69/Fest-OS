@@ -71,3 +71,19 @@ test('I. a club sets BST and everyone sees it at the top at once', async ({ brow
   await club.getByRole('button', { name: 'Set BST' }).click(); await club.getByLabel('Minutes late').fill('75'); await club.getByRole('button', { name: 'Save BST' }).click();
   for (const p of [club, aanya, guard, vendor, guest]) await expect(p.getByTestId('bst')).toHaveText('BST +1 h 15 min');
 });
+test('J. the same QR opens the Auditorium once, until the SU allows one more entry', async ({ browser }) => {
+  const aanya = await as(browser, 'aanya', PHONE); await aanya.goto('/app/pass'); await aanya.getByText('Show the code as text').click(); const code = (await aanya.getByTestId('pass-code').textContent())!;
+  const guard = await as(browser, 'security', PHONE); await guard.getByLabel('Entry point').selectOption({ label: 'Auditorium' }); const result = guard.getByTestId('scan-result');
+  const scan = async () => { await guard.getByLabel('Pass code').fill(code); await guard.getByRole('button', { name: 'Submit' }).click(); };
+  await scan(); await expect(result).toContainText('entry approved'); await expect(aanya.getByText('Used today')).toBeVisible();
+  await guard.getByRole('button', { name: 'Exit' }).click(); await scan(); await expect(result).toContainText('Exit recorded');
+  await guard.getByRole('button', { name: 'Entry', exact: true }).click(); await scan(); await expect(result).toContainText('Already used here today');
+  const cult = await as(browser, 'su.cultsec'); await cult.goto('/admin/fest'); await cult.getByLabel('Search people').fill('Aanya'); await cult.getByRole('button', { name: 'Open Aanya Krishnan' }).click(); await cult.getByRole('button', { name: 'Allow one more entry to Auditorium' }).click(); await expect(cult.getByRole('dialog')).toBeHidden();
+  await scan(); await expect(result).toContainText('entry approved'); await expect(aanya.getByTestId('pass-code')).toHaveText(code);
+});
+test('K. each SU role sees only its own pages', async ({ browser }) => {
+  const [president, gensec, cultsec] = await Promise.all(['su.president', 'su.gensec', 'su.cultsec'].map((x) => as(browser, x))); const link = (p: typeof president, name: string) => p.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
+  for (const p of [president, gensec, cultsec]) { await expect(link(p, 'Fest')).toBeVisible(); await expect(p.getByRole('button', { name: 'Set BST' })).toBeVisible(); await expect(link(p, 'People and roles')).toHaveCount(0); await p.goto('/admin/users'); await expect(p).toHaveURL(/\/admin$/); }
+  await expect(link(president, 'Finance')).toBeVisible(); await expect(link(president, 'Guests')).toBeVisible(); await expect(link(gensec, 'Finance')).toBeVisible(); await expect(link(gensec, 'Guests')).toHaveCount(0); await expect(link(cultsec, 'Guests')).toBeVisible(); await expect(link(cultsec, 'Finance')).toHaveCount(0); await expect(cultsec.getByText('Stall sales')).toHaveCount(0);
+  await cultsec.goto('/admin/calendar'); await cultsec.getByRole('button', { name: /Paper Lanterns/ }).first().click(); await expect(cultsec).toHaveURL(/\/admin\/bookings\/[\w-]{36}$/);
+});
