@@ -105,6 +105,9 @@ export async function seedAura(d: Db, o: SeedOptions) {
 
   const mk = (email: string, fullName: string, role: Role, x: { clubId?: string; vendorId?: string; interests?: string[] } = {}) => createUser(d, { email: `${email}@demo.festos.example`, fullName, role, festivalId: fest, passwordHash: o.passwordHash, isDemo: true, ...x });
   const admin = await mk('admin', 'Lokesh Rao', 'admin');
+  await mk('su.president', 'Rhea Menon', 'su_president');
+  await mk('su.gensec', 'Arnav Joshi', 'su_gensec');
+  await mk('su.cultsec', 'Diya Kapoor', 'su_cultsec');
   const music = await mk('music.club', 'Vikram Sethi', 'club', { clubId: club.resonance });
   const tech = await mk('tech.club', 'Leela Mathew', 'club', { clubId: club.binary });
   const rolls = await mk('rolls.vendor', 'Imran Shaikh', 'vendor', { vendorId: vendor[1].id });
