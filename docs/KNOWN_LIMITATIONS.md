@@ -2,7 +2,7 @@
 
 ## Not verified
 
-- The Docker image and compose file have not been built (no Docker on the development machine).
+- The compose file has not been run (no Docker on the development machine).
 - CI builds the Docker image but does not start it.
 - Nothing has been deployed to a public host.
 - Camera scanning has not been tried on a physical phone. Browser tests submit codes through the typed fallback.
