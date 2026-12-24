@@ -60,7 +60,7 @@ const redeem = (x: Awaited<ReturnType<typeof authorise>>) => call(vendor, 'POST'
 
 await measure('Public schedule reads', 50, (rec) => during(SECONDS, 50, async () => rec(await call(null, 'GET', '/public/events'))));
 await measure('Signed-in schedule reads', 50, (rec) => during(SECONDS, 50, async (c) => rec(await call(people[c], 'GET', '/events'))));
-await measure('Command centre overview', 20, (rec) => during(SECONDS, 20, async () => rec(await call(admin, 'GET', '/admin/overview'))));
+await measure('Command centre overview (coalesced for 1 s)', 20, (rec) => during(SECONDS, 20, async () => rec(await call(admin, 'GET', '/admin/overview'))));
 
 { // 40 time slots, five clashing requests for each. Exactly one per slot may be approved.
   const venue = (must(await call(club, 'GET', '/venues')) as { id: string; slug: string }[]).find((v) => v.slug === 'seminar-hall-a')!; const ids: string[] = []; const base = Math.ceil(Date.now() / 86_400_000) * 86_400_000 + 20 * 86_400_000;

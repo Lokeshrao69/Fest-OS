@@ -1,0 +1,19 @@
+import { expect, test, type Page } from '@playwright/test';
+import { as, PHONE, redeem, sell, topUp } from '../e2e/support';
+/** Regenerates docs/screenshots from the running product: npm run build && npm run screenshots */
+const shot = async (p: Page, name: string) => { await p.waitForLoadState('networkidle').catch(() => {}); await p.waitForTimeout(400); await p.evaluate(() => { (document.activeElement as HTMLElement)?.blur(); window.scrollTo(0, 0); }); await p.screenshot({ path: `docs/screenshots/${name}.png`, animations: 'disabled' }); };
+test('capture the product', async ({ browser }) => {
+  const open = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); await open.goto('/'); await shot(open, 'landing');
+  const [aanya, kabir, vendor, admin, club, guest, guard] = await Promise.all([as(browser, 'aanya', PHONE), as(browser, 'kabir', PHONE), as(browser, 'rolls.vendor'), as(browser, 'admin'), as(browser, 'music.club'), as(browser, 'guest', PHONE), as(browser, 'security', PHONE)]);
+  await kabir.goto('/app'); await shot(kabir, 'attendee-home'); await kabir.goto('/app/plan'); await shot(kabir, 'attendee-plan'); await kabir.goto('/app/pass'); await shot(kabir, 'attendee-pass');
+  const pass = (await (await kabir.request.get('/api/v1/passes/me')).json()).data.credential as string;
+  await topUp(aanya, '500'); const token = await sell(vendor, aanya, 'Paneer Kathi Roll'); await expect(vendor.getByText('Now scan their code')).toBeVisible(); await shot(vendor, 'vendor-checkout'); await aanya.getByText('Show the code as text').click(); await shot(aanya, 'attendee-pay');
+  await redeem(vendor, token); await expect(vendor.getByText('Paid ₹120')).toBeVisible(); await shot(vendor, 'vendor-paid'); await aanya.goto('/app/wallet'); await shot(aanya, 'attendee-wallet');
+  await club.goto('/club/calendar'); await shot(club, 'venue-calendar'); await guest.goto('/guest'); await shot(guest, 'guest-portal');
+  await guard.getByLabel('Pass code').fill(pass); await guard.getByRole('button', { name: 'Submit' }).click(); await expect(guard.getByTestId('scan-result')).toBeVisible(); await shot(guard, 'security-scan');
+  await admin.goto('/admin'); await shot(admin, 'command-centre'); await admin.goto('/admin/map?at=workshop-lab'); await shot(admin, 'campus-map'); await admin.goto('/admin/finance'); await shot(admin, 'reconciliation');
+  await admin.goto('/admin/security'); await admin.getByRole('tab', { name: 'Attack lab' }).click(); await admin.getByRole('button', { name: 'Run against the live API' }).click(); await expect(admin.getByText('Held. The system behaved correctly.')).toBeVisible({ timeout: 30_000 }); await shot(admin, 'attack-lab');
+  await admin.goto('/admin/bookings'); await admin.getByRole('link', { name: 'Unplugged Finals' }).click(); await admin.getByRole('button', { name: 'Approve' }).click(); await expect(admin.getByRole('button', { name: 'Approve' })).toBeHidden(); await admin.goto('/admin/bookings'); await admin.getByRole('link', { name: 'Hackathon Showcase' }).click(); await admin.getByRole('button', { name: 'Approve' }).click(); await expect(admin.getByRole('dialog')).toBeVisible(); await shot(admin, 'booking-conflict');
+  await admin.goto('/admin/festpulse'); await admin.getByText('Speed: 4 of 10').waitFor(); await admin.getByLabel(/^Speed/).fill('10'); await admin.getByLabel(/^Intensity/).fill('5'); await admin.getByRole('button', { name: 'Start' }).click(); await expect(admin.getByTestId('sim')).toBeVisible(); await admin.waitForTimeout(20_000); await shot(admin, 'festpulse');
+  await admin.getByRole('button', { name: 'Use dark theme' }).click(); await admin.getByRole('button', { name: 'Watch in the command centre' }).click(); await expect(admin.getByText('On campus now')).toBeVisible(); await admin.waitForTimeout(3000); await shot(admin, 'simulation-dark');
+});
