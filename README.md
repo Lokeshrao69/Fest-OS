@@ -70,8 +70,8 @@ npm start             # http://localhost:4000
 For development with live reload use `npm run dev` and open <http://localhost:5173>.
 
 - **Your own PostgreSQL:** skip `db:start` and set `DATABASE_URL` in `.env`.
-- **Linux or macOS:** if `db:start` cannot find its binaries, npm blocked the package's install script. Allow it with `npm approve-scripts`, or use your own PostgreSQL. Only Windows has been tested.
-- **Docker:** `npm run setup`, `docker compose up --build`, then `docker compose run --rm seed`. Not yet verified, see [DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- **Linux or macOS:** if `db:start` cannot find its binaries, npm blocked the package's install script. Allow it with `npm approve-scripts`, or use your own PostgreSQL. `db:start` has only been tried on Windows. The tests also pass on Linux in CI.
+- **Docker:** `npm run setup`, `docker compose up --build`, then `docker compose run --rm seed`. CI builds the image, but the compose setup has not been run. See [DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ### Demo accounts
 
@@ -145,7 +145,7 @@ Server-side role and ownership checks, Argon2id passwords, revocable sessions, C
 
 ## Limits and next steps
 
-Money is simulated, nothing is emailed, and the Docker setup, CI and a real phone camera are not yet verified. Full list: [KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
+Money is simulated, nothing is emailed, and the Docker Compose setup, hosting and a real phone camera are not yet verified. Full list: [KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 Next: a licensed payment partner, rotating pass codes, a map editor, email or SMS delivery, campus single sign-on, regional languages, and multi-instance support.
 

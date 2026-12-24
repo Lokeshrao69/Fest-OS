@@ -2,7 +2,7 @@
 
 FestOS is one container plus PostgreSQL 18 with the `btree_gist` extension. Older versions are untested. The container serves the app, API and WebSockets on one port.
 
-> **Not verified here:** the development machine has no Docker, so the image and compose file have not been built. CI builds the image on its first run. No hosted deployment has been made.
+> **Not verified here:** the development machine has no Docker, so the compose file has not been run. CI builds the image successfully but does not start it. No hosted deployment has been made.
 
 ## Docker on one machine
 

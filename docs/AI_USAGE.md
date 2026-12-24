@@ -21,7 +21,7 @@ Commits carry no AI attribution line, at the project owner's request. This page 
 | Web app and visual design | Yes | 23 browser tests, axe scans, screenshots reviewed by the AI |
 | Venue, itinerary and queue logic | Yes | 27 unit tests |
 | Seed data: names, events, stalls | Yes, fictional | Ledger reconciliation at seed time |
-| Docker, compose, CI | Yes | **Not run yet** |
+| Docker, compose, CI | Yes | CI passes on GitHub and builds the image. **Compose not run yet** |
 | Documentation and pitch | Yes | Numbers copied from recorded runs |
 
 The app itself contains no AI or machine-learning features. Its suggestions are fixed rules.
