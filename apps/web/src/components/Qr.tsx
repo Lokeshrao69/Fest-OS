@@ -6,7 +6,7 @@ import { Button, Field, Input } from './ui';
 export function Qr({ value, label, size = 240 }: { value: string; label: string; size?: number }) {
   const [svg, setSvg] = useState('');
   useEffect(() => { let on = true; void QRCode.toString(value, { type: 'svg', margin: 2, errorCorrectionLevel: 'M', color: { dark: '#14162e', light: '#ffffff' } }).then((s) => { if (on) setSvg(s); }); return () => { on = false; }; }, [value]);
-  return <div role="img" aria-label={label} data-qr={label} style={{ width: size, height: size }} className="max-w-full overflow-hidden rounded-lg bg-white" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div role="img" aria-label={label} data-qr={label} style={{ width: size, height: size }} className="max-w-full shrink-0 overflow-hidden rounded-lg bg-white" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 /** The camera starts only when asked. Typing or pasting the code always works, for desktops and denied permissions. */
 export function Scanner({ onCode, label, placeholder, disabled }: { onCode: (code: string) => void; label: string; placeholder?: string; disabled?: boolean }) {
