@@ -87,6 +87,35 @@ describe('QR payment', () => {
     expect((await (await api(p2)).post(`/payment-requests/${order.requestId}/authorise`).expect(409)).body.error.code).toBe('CLAIMED');
   });
 });
+describe('scan and pay', () => {
+  const basket = (stall = 1, quantity = 1) => ({ vendorId: vendorId(stall), items: [{ itemId: w.stalls[stall].items[0].id, quantity }], totalPaise: w.stalls[stall].items[0].pricePaise * quantity });
+  it('pays a stall in one step and shows the order there until it is handed over', async () => {
+    await fund(payer, 50_000); const vendor = await api(w.stalls[1].actor); const rival = await api(w.stalls[0].actor);
+    const p = (await me.post('/payments/stall', basket(1, 2)).expect(201)).body.data; expect([await walletOf(payer), await proceedsOf(vendorId())]).toEqual([26_000, 24_000]);
+    const [o, ...rest] = (await vendor.get('/vendor/orders/waiting').expect(200)).body.data; expect(rest).toEqual([]); expect(o).toMatchObject({ id: p.orderId, code: p.code, totalPaise: 24_000, payer: 'Test', items: [{ name: w.stalls[1].items[0].name, quantity: 2 }] });
+    expect((await rival.get('/vendor/orders/waiting')).body.data).toEqual([]); await rival.post(`/vendor/orders/${p.orderId}/hand-over`).expect(404); await me.get('/vendor/orders/waiting').expect(403);
+    await vendor.post(`/vendor/orders/${p.orderId}/hand-over`).expect(200); expect((await vendor.get('/vendor/orders/waiting')).body.data).toEqual([]); await expectReconciled(w);
+  });
+  it('charges once however often the button is pressed, and a fresh basket is a fresh order', async () => {
+    await fund(payer, 50_000); const k = { 'idempotency-key': key() }; const rs = await Promise.all(Array.from({ length: 8 }, () => me.post('/payments/stall', basket(), k)));
+    expect(new Set(rs.map((r) => r.body.data?.paymentId)).size).toBe(1); expect(await walletOf(payer)).toBe(38_000); await me.post('/payments/stall', basket()).expect(201); expect(await walletOf(payer)).toBe(26_000); await expectReconciled(w);
+  });
+  it('cannot overspend, and a refused payment leaves no order behind', async () => {
+    await fund(payer, 30_000); const rs = await Promise.all(Array.from({ length: 6 }, () => me.post('/payments/stall', basket()))); expect(tally(rs)).toEqual({ 201: 2, INSUFFICIENT_FUNDS: 4 }); expect(await walletOf(payer)).toBe(6_000);
+    expect((await db.one('SELECT count(*) AS n FROM orders WHERE festival_id=$1', [w.festivalId]))!.n).toBe(2); await expectReconciled(w);
+  });
+  it('refuses a changed price, a closed stall, foreign items and other festivals', async () => {
+    await fund(payer, 50_000); const code = async (body: object, status: number) => (await me.post('/payments/stall', body).expect(status)).body.error.code; const b = basket();
+    await db.q('UPDATE vendor_items SET price_paise = price_paise + 500 WHERE id=$1', [b.items[0].itemId]); expect(await code(b, 409)).toBe('PRICE_CHANGED');
+    expect(await code({ ...b, vendorId: vendorId(0) }, 409)).toBe('ITEM_UNAVAILABLE'); const other = await world(); expect(await code({ ...b, vendorId: other.stalls[1].actor.vendorIds[0] }, 404)).toBe('NOT_FOUND');
+    await db.q(`UPDATE vendors SET status='closed' WHERE id=$1`, [vendorId()]); expect(await code(b, 409)).toBe('STALL_CLOSED'); await (await api(w.stalls[0].actor)).post('/payments/stall', b).expect(403); expect(await walletOf(payer)).toBe(50_000);
+  });
+  it('pays an order the stall rang up, and only once even if its code is scanned at the same moment', async () => {
+    await fund(payer, 50_000); const { vendor, order, body } = await makeOrder(w, me); const p2 = await person(w); await fund(p2, 50_000); await (await api(p2)).post(`/payment-requests/${order.requestId}/pay`).expect(409);
+    const rs = await Promise.all([vendor.post('/payments/redeem', body), ...Array.from({ length: 5 }, () => me.post(`/payment-requests/${order.requestId}/pay`))]); expect(rs.filter((r) => r.status === 200)).toHaveLength(1); expect(rs.every((r) => r.status < 500)).toBe(true);
+    expect([await walletOf(payer), await proceedsOf(vendorId())]).toEqual([38_000, 12_000]); expect((await vendor.get(`/vendor/orders/${order.orderId}`)).body.data.status).toBe('paid'); expect((await vendor.get('/vendor/orders/waiting')).body.data).toEqual([]); await expectReconciled(w);
+  });
+});
 describe('refunds', () => {
   it('compensates with a new transaction and cannot exceed the payment', async () => {
     await fund(payer, 50_000); const { vendor, body } = await makeOrder(w, me); const paymentId = (await vendor.post('/payments/redeem', body)).body.data.paymentId; const admin = await api(w.operator);

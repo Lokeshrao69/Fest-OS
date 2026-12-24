@@ -4,7 +4,7 @@ import { as } from './support';
 /** Opens every screen at phone, tablet and desktop width and fails on sideways scrolling, console errors, failed requests or WCAG 2.1 AA violations that axe can detect, in both themes. */
 const ROUTES: Record<string, string[]> = {
   '': ['/', '/login', '/register', '/schedule', '/nowhere'],
-  kabir: ['/app', '/app/events', '/app/plan', '/app/wallet', '/app/pay', '/app/pass', '/app/map', '/app/notifications', '/app/profile', '/app/report'],
+  kabir: ['/app', '/app/events', '/app/plan', '/app/wallet', '/app/pay', '/app/stall/S2', '/app/pass', '/app/map', '/app/notifications', '/app/profile', '/app/report'],
   'music.club': ['/club', '/club/calendar', '/club/bookings', '/club/bookings/new', '/club/events', '/club/guests', '/club/map', '/club/pass', '/club/notifications'],
   'rolls.vendor': ['/vendor', '/vendor/payments', '/vendor/sales', '/vendor/menu', '/vendor/stall', '/vendor/pass'],
   security: ['/security', '/security/recent', '/security/occupancy', '/security/incidents', '/security/pass'],

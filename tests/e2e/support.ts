@@ -23,7 +23,7 @@ export async function sell(vendor: Page, attendee: Page, item: string) {
   await vendor.goto('/vendor'); await vendor.getByRole('button', { name: `Add ${item}` }).click(); await vendor.getByRole('button', { name: /^Charge/ }).click();
   const code = (await vendor.getByTestId('order-code').textContent())!;
   await attendee.goto('/app/pay'); await attendee.getByLabel('Order code').fill(code); await attendee.getByRole('button', { name: 'Submit' }).click();
-  await attendee.getByRole('button', { name: /^Authorise/ }).click(); await attendee.getByText('Show the code as text').click();
+  await attendee.getByRole('button', { name: 'Show a code for the stall to scan' }).click(); await attendee.getByText('Show the code as text').click();
   return (await attendee.getByTestId('payment-token').textContent())!;
 }
 export async function redeem(vendor: Page, token: string) { await vendor.getByLabel('Payment code').fill(token); await vendor.getByRole('button', { name: 'Submit' }).click(); }

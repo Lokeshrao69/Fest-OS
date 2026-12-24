@@ -87,3 +87,19 @@ test('K. each SU role sees only its own pages', async ({ browser }) => {
   await expect(link(president, 'Finance')).toBeVisible(); await expect(link(president, 'Guests')).toBeVisible(); await expect(link(gensec, 'Finance')).toBeVisible(); await expect(link(gensec, 'Guests')).toHaveCount(0); await expect(link(cultsec, 'Guests')).toBeVisible(); await expect(link(cultsec, 'Finance')).toHaveCount(0); await expect(cultsec.getByText('Stall sales')).toHaveCount(0);
   await cultsec.goto('/admin/calendar'); await cultsec.getByRole('button', { name: /Paper Lanterns/ }).first().click(); await expect(cultsec).toHaveURL(/\/admin\/bookings\/[\w-]{36}$/);
 });
+test('L. scan the stall QR, pay in one tap, and the order shows on the stall screen', async ({ browser }) => {
+  const aanya = await as(browser, 'aanya', PHONE); const vendor = await as(browser, 'rolls.vendor'); await topUp(aanya, '500'); const before = await balance(aanya);
+  const id = (await (await vendor.request.get('/api/v1/vendors/me')).json()).data.id as string; await vendor.goto('/vendor/stall'); await expect(vendor.getByRole('img', { name: 'Stall QR code' })).toBeVisible(); await vendor.goto('/vendor');
+  await aanya.goto('/app/pay'); await aanya.getByLabel('Order code').fill(`http://fest.example/app/stall/${id}`); await aanya.getByRole('button', { name: 'Submit' }).click();
+  await aanya.getByRole('button', { name: 'Add Paneer Kathi Roll' }).click(); await aanya.getByRole('button', { name: 'Add Paneer Kathi Roll' }).click();
+  // The server takes the payment, but its answer is lost on the way back.
+  let lost = 0; await aanya.route('**/payments/stall', async (r) => { if (lost++) return r.continue(); await r.fetch(); await r.abort('connectionreset'); });
+  await aanya.getByRole('button', { name: 'Pay ₹240' }).click(); await aanya.getByRole('button', { name: 'Check payment' }).click(); await expect(aanya.getByRole('heading', { name: 'Paid ₹240' })).toBeVisible(); expect(await balance(aanya)).toBe(before - 24_000);
+  const code = (await aanya.getByTestId('order-number').textContent())!; const card = vendor.getByRole('region', { name: 'Paid orders' }).getByRole('listitem').filter({ hasText: code }).first(); await expect(card).toContainText('Aanya'); await expect(card).toContainText('2 xPaneer Kathi Roll'); // pushed, no reload
+  await vendor.getByRole('button', { name: `Handed over ${code}` }).click(); await expect(vendor.getByText(code)).toHaveCount(0);
+});
+test('M. an order the stall rings up is paid from the phone with no second scan', async ({ browser }) => {
+  const aanya = await as(browser, 'aanya', PHONE); const vendor = await as(browser, 'rolls.vendor'); const before = await balance(aanya);
+  await vendor.getByRole('button', { name: 'Add Egg Roll' }).click(); await vendor.getByRole('button', { name: /^Charge/ }).click(); const code = (await vendor.getByTestId('order-code').textContent())!;
+  await aanya.goto(`/app/pay/${code}`); await aanya.getByRole('button', { name: 'Pay ₹80' }).click(); await expect(aanya.getByText('Paid ₹80')).toBeVisible(); await expect(vendor.getByText('Paid ₹80')).toBeVisible(); await expect(vendor.getByText('Confirmed by the server.')).toBeVisible(); expect(await balance(aanya)).toBe(before - 8000);
+});
