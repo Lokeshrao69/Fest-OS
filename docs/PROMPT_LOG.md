@@ -2753,3 +2753,7 @@ The result should feel like a startup-quality product that a university festival
 Sent with a Google Maps screenshot of the BITS Pilani Hyderabad campus, which is not included here.
 
 > this is my college layout and during fests normally the coupon stalls are near mess1 and in acad block which is near auditorium, so if you can make the map according to that
+
+## Prompt 4 (2026-12-24): map corrections
+
+> open air concert is the amphitheatre in the image , the north gate is near the hindu temple, lecture hall 101 is basically G101, and there is seminar hall above the auditorium
