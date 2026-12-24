@@ -2783,3 +2783,7 @@ Sent with a Google Maps screenshot of the BITS Pilani Hyderabad campus, which is
 Sent with the text of the hackathon brief (mandatory baseline, deliverables, judging criteria and ground rules), which is not repeated here.
 
 > i have changed few names rest this is the checklist
+
+## Prompt 11 (2026-12-24): BST
+
+> also add BST on top for every access guy. BST referes to bitsian standard time - you dont need to add thsi fullform, its basically how delayed the concerts are going. normally president or club organisers can add this bst.

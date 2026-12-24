@@ -101,6 +101,8 @@ A refused scan is a normal answer: `200` with `{ ok: false, result, message }`.
 | `GET`, `POST /incidents`; `PATCH /incidents/:id` | Signed in (own reports); security and admin manage |
 | `GET /admin/overview`, `/analytics`, `/occupancy`, `/reconciliation`, `/ledger`, `/audit-logs`, `/security` | Admin |
 | `GET`, `POST /admin/users`; `POST /admin/users/:id/role`, `/status`, `/reset-link` | Admin |
+| `GET /bst`: how late the concerts are running | Signed in |
+| `PUT /bst` | Club, admin |
 | `GET`, `POST /admin/clubs`; `GET /admin/staff`, `PUT /admin/staff/:id/checkpoints`; `PUT /admin/festival` | Admin |
 | `GET /admin/exports/{settlements,ledger,bookings,footfall}` | Admin, CSV |
 

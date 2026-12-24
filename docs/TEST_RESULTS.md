@@ -7,8 +7,8 @@ Run on 24 December 2026 on one Windows 11 laptop: Intel i5-12500H (16 threads), 
 | Types: API, web, browser tests | `npm run typecheck` | No errors |
 | Lint | `npm run lint` | No errors |
 | Unit tests | `npm run test:unit` | 27 of 27 passed |
-| Integration tests on real PostgreSQL | `npm run test:integration` | 80 of 80 passed |
-| Browser tests on the production build, in Chrome | `npm run test:e2e` | 23 of 23 passed |
+| Integration tests on real PostgreSQL | `npm run test:integration` | 81 of 81 passed |
+| Browser tests on the production build, in Chrome | `npm run test:e2e` | 24 of 24 passed |
 | Load test with invariant checks | `npm run test:load` | Passed: 0 errors, 9 of 9 invariants held |
 | Runtime dependency audit | `npm audit --omit=dev` | 0 known vulnerabilities |
 
