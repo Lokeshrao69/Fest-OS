@@ -1,0 +1,28 @@
+# Local demonstration stack:  docker compose up --build
+# Then load demo data once:   docker compose run --rm seed
+services:
+  db:
+    image: postgres:18
+    environment: { POSTGRES_USER: festos, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-festos}", POSTGRES_DB: festos }
+    volumes: ["pgdata:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U festos -d festos"], interval: 5s, timeout: 3s, retries: 20 }
+  app: &app
+    build: .
+    image: festos
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["4000:4000"]
+    environment: &env
+      DATABASE_URL: "postgres://festos:${POSTGRES_PASSWORD:-festos}@db:5432/festos"
+      # No default on purpose: create .env first with `node scripts/setup-env.mjs`.
+      PASS_SECRET: "${PASS_SECRET:?Run node scripts/setup-env.mjs first}"
+      WEB_ORIGINS: "http://localhost:4000"
+      DEMO_MODE: "true"
+      COOKIE_SECURE: "false"
+    restart: unless-stopped
+  seed:
+    <<: *app
+    profiles: ["tools"]
+    ports: []
+    restart: "no"
+    command: ["sh", "-c", "node apps/api/dist/migrate.js && node apps/api/dist/seed.js"]
+volumes: { pgdata: {} }
