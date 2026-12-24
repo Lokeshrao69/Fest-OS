@@ -23,7 +23,8 @@ describe('FestPulse', () => {
   it.each(SCENARIOS.map((s) => s.id))('%s runs on real services, stays isolated and resets cleanly', async (scenario) => {
     const before = await fingerprint(); const { id, festivalId } = (await admin.post('/admin/simulation/start', { scenario, seed: 42, speed: 10, intensity: 3 }).expect(201)).body.data;
     await admin.post('/admin/simulation/start', { scenario, seed: 1, speed: 1, intensity: 1 }).expect(409);
-    await new Promise((r) => setTimeout(r, 1800)); await admin.post(`/admin/simulation/${id}/pause`).expect(200); const s = (await admin.get(`/admin/simulation/${id}/status`)).body.data;
+    const ticks = async () => (await admin.get(`/admin/simulation/${id}/status`)).body.data.tick as number;
+    await expect.poll(ticks, { timeout: 12_000, interval: 200 }).toBeGreaterThan(4); await admin.post(`/admin/simulation/${id}/pause`).expect(200); const s = (await admin.get(`/admin/simulation/${id}/status`)).body.data;
     expect(s.error).toBeNull(); expect(s.tick).toBeGreaterThan(2); expect(s.stats.operations).toBeGreaterThan(5); expect((await reconcile(db, festivalId)).ok).toBe(true);
     await admin.post(`/admin/simulation/${id}/resume`).expect(200); await admin.post(`/admin/simulation/${id}/stop`).expect(200); await admin.post(`/admin/simulation/${id}/reset`).expect(200);
     expect(await db.one('SELECT id FROM festivals WHERE id=$1', [festivalId])).toBeUndefined(); expect(await fingerprint()).toEqual(before);
