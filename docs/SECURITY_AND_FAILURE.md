@@ -11,7 +11,7 @@ FestOS assumes phones lie, networks drop and people press buttons twice. The dat
 | 5 | **Two terminals redeem at once** | Redemption locks the request and code, consumes it, moves the money and writes the receipt in one transaction. The second attempt finds it consumed. A check constraint makes a negative wallet impossible. |
 | 6 | **Reply lost, button pressed twice** | The idempotency key commits with the payment. Retrying with the same key returns the original receipt. |
 | 7 | **Two administrators approve clashing bookings** | An exclusion constraint rejects the second, including against maintenance windows and direct SQL. |
-| 8 | **Same pass scanned at two gates** | The pass row is locked and a partial unique index allows one open admission per layer. A screenshot of a pass can still be presented first by someone else, so staff should match the name shown. |
+| 8 | **Same pass scanned twice, or at the wrong door** | Each pass lists the entry points it opens, and the server checks that list on every scan. The pass row is locked and a partial unique index allows one open admission per layer. A screenshot of a pass can still be presented first by someone else, so staff should match the name shown. |
 | 9 | **Crowd peak** | Pooled connections, timeouts, per-account rate limits, paginated lists, live updates as small hints, and dashboard aggregates shared for one second. Venue counters stop at capacity. |
 | 10 | **No network** | The public schedule, map and saved plan still open, labelled with their age. Payments and scans refuse to run. Nothing is shown as paid without the server's confirmation. |
 | 11 | **Network returns** | The app looks up unresolved payments by order and shows the real outcome. Sockets reconnect and refetch. |

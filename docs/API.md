@@ -88,7 +88,7 @@ Base path `/api/v1`. JSON in and out.
 | `GET /passes/me` | Signed in |
 | `GET /passes` (filters: `search`, `type`, `where`), `POST /passes/:id/revoke`, `/regenerate` | Admin |
 | `GET /passes/tracker`, `GET /passes/:id/scans`, `PUT /passes/:id/access` | Admin |
-| `POST /check-ins`, `/check-outs`; `GET /checkpoints`, `/scans` | Security (assigned checkpoints), admin |
+| `POST /check-ins`, `/check-outs`; `GET /checkpoints`, `/scans` | Security (assigned entry points), admin |
 
 A refused scan is a normal answer: `200` with `{ ok: false, result, message }`.
 

@@ -18,7 +18,7 @@ Commits carry no AI attribution line, at the project owner's request. This page 
 |---|---|---|
 | Database schema, constraints, triggers | Yes | Integration tests on real PostgreSQL, including direct SQL that bypasses the app |
 | API and services | Yes | 80 integration tests, load test, attack lab |
-| Web app and visual design | Yes | 22 browser tests, axe scans, screenshots reviewed by the AI |
+| Web app and visual design | Yes | 23 browser tests, axe scans, screenshots reviewed by the AI |
 | Venue, itinerary and queue logic | Yes | 27 unit tests |
 | Seed data: names, events, stalls | Yes, fictional | Ledger reconciliation at seed time |
 | Docker, compose, CI | Yes | **Not run yet** |

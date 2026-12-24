@@ -11,20 +11,21 @@ The same stories are in the app under **Demo guide** at `/admin/demo`, with link
 
 | Role | Email (`@demo.festos.example`) | Person |
 |---|---|---|
-| Administrator | `admin` | Nandini Rao |
+| Administrator | `admin` | Lokesh Rao |
 | Club | `music.club` | Vikram Sethi, Resonance Music Club |
 | Club | `tech.club` | Leela Mathew, Binary Society |
 | Vendor | `rolls.vendor` | Imran Shaikh, Roll Republic |
-| Vendor | `dosa.vendor` | Sudha Raman |
+| Vendor | `dosa.vendor` | Sudha Raman, Dosa Junction |
+| Vendor, at events | `event.vendor` | Farah Quadri, AURA Event Counter |
 | Attendee, empty wallet | `aanya` | Aanya Krishnan |
 | Attendee, with history | `kabir` | Kabir Malhotra |
 | Security | `security` | Joseph Kurien |
-| Guest | `guest` | Mira Solano |
+| Guest | `guest` | Drake |
 
 ## 1. Room booking
 
 1. Vikram: **Request a venue**, choose the Main Auditorium and a free time. The form checks availability as you type. Submit.
-2. Nandini: **Booking requests**, open it, approve. It appears on the calendar.
+2. Lokesh: **Booking requests**, open it, approve. It appears on the calendar.
 3. Leela: request the same time. The form reports the clash and offers alternatives.
 
 ## 2. Double spending
@@ -34,20 +35,21 @@ The same stories are in the app under **Demo guide** at `/admin/demo`, with link
 3. Aanya: enter the code, check the amount, authorise.
 4. Imran: scan Aanya's QR or enter the code. Paid. Aanya has ₹380.
 5. Imran: submit the same code again. Refused.
-6. Nandini: **Security → Attack lab → Double spending**. Real simultaneous requests: one succeeds. Then **Finance → Reconcile**.
+6. The same code works at events: sign in as `event.vendor` and sell a **Rocket Cup Team Entry**.
+7. Lokesh: **Security → Attack lab → Double spending**. Real simultaneous requests: one succeeds. Then **Finance → Reconcile**.
 
 ## 3. Guest arrival
 
-1. Nandini: **Guests → Add guest**, create an invitation, open it as the guest, accept.
+1. Lokesh: **Guests → Add guest**, create an invitation, open it as the guest, accept.
 2. The pass appears. Copy its code.
 3. **Scanner → Main Gate**, submit the code. Approved. Submit again: already inside. Then open **Fest**, find the person, tick **Pit** and save: the same code now opens the pit.
 4. The command centre shows the arrival.
 
 ## 4. Crowd and capacity
 
-1. Nandini: **FestPulse → Auditorium near capacity → Start**, then **Watch in the command centre**.
+1. Lokesh: **FestPulse → Auditorium near capacity → Start**, then **Watch in the command centre**.
 2. The hall turns amber, then red, and entries are refused at capacity.
-3. **Map → Main Auditorium → Pause admissions**. Attendees see it paused, and **Less crowded right now** suggests other events.
+3. **Map → Main Auditorium → Pause admissions**. Attendees see it paused, and **Other events on soon** suggests other events.
 4. A banner marks everything as simulated. **Reset** removes it without touching AURA.
 
 ## 5. Network failure

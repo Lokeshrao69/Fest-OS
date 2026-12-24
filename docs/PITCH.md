@@ -1,6 +1,6 @@
 # Five-minute pitch
 
-Set up as in [DEMO_GUIDE.md](DEMO_GUIDE.md): Nandini (admin) in window 1, Vikram (club) and later Aanya (attendee) in window 2, Imran (vendor) in window 3. Top up Aanya's wallet to ₹500 and have the vendor checkout open beforehand. Rehearse twice with a timer.
+Set up as in [DEMO_GUIDE.md](DEMO_GUIDE.md): Lokesh (admin) in window 1, Vikram (club) and later Aanya (attendee) in window 2, Imran (vendor) in window 3. Top up Aanya's wallet to ₹500 and have the vendor checkout open beforehand. Rehearse twice with a timer.
 
 ### 0:00–0:30: Problem
 
@@ -16,7 +16,7 @@ Set up as in [DEMO_GUIDE.md](DEMO_GUIDE.md): Nandini (admin) in window 1, Vikram
 
 ### 1:00–1:45: Room booking
 
-*Vikram's request is ready. Nandini approves it. Then approve Unplugged Finals and try Hackathon Showcase.*
+*Vikram's request is ready. Lokesh approves it. Then approve Unplugged Finals and try Hackathon Showcase.*
 
 > "Approving a clash is not blocked by an if-statement. PostgreSQL itself refuses two overlapping reservations, setup and cleanup time included. And instead of a dead end, we get alternatives, each with its reason, ready to send to the club."
 
@@ -30,7 +30,7 @@ Set up as in [DEMO_GUIDE.md](DEMO_GUIDE.md): Nandini (admin) in window 1, Vikram
 
 *Open an invitation, accept, scan the pass, scan it again.*
 
-> "One link, one signed pass, one admission. The second scan is refused with the reason."
+> "One link, one signed pass that lists where this person may go. The second scan is refused with the reason, and so is a door they have no access to."
 
 ### 3:00–3:45: Live operations
 
@@ -44,13 +44,15 @@ Set up as in [DEMO_GUIDE.md](DEMO_GUIDE.md): Nandini (admin) in window 1, Vikram
 
 > "FestPulse rehearses the festival before it happens. It drives the same services and database rules in an isolated copy, so organisers can see a hall fill up on Tuesday instead of on Saturday night. And when campus Wi-Fi drops, the schedule and map still open, while payments wait rather than pretend."
 
-### 4:30–5:00: Credibility
+### 4:30–5:00: Proof, impact and what's next
 
 *Show the results table.*
 
-> "Our load test sent 20 payment codes, 20 times each, at once: 400 requests, 20 charges. 40 contested slots gave 40 approvals and no overlaps. Every balance reconciled. That was on one laptop, and the results and limits are in the repository."
+> "Our load test sent 20 payment codes, 20 times each, at once: 400 requests, 20 charges. 40 contested slots gave 40 approvals and no overlaps."
 
-> "From the first venue reservation to the final financial reconciliation, FestOS brings the entire festival into one secure, connected operating system."
+> "For our campus that means clubs know where they stand, stalls get paid once and correctly, and organisers see a crowd building while they can still act."
+
+> "Next: a pilot at one real event, a licensed payment partner, and campus single sign-on. FestOS brings the whole festival into one secure, connected system."
 
 ## Likely questions
 

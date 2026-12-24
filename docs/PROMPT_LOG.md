@@ -2777,3 +2777,9 @@ Sent with a Google Maps screenshot of the BITS Pilani Hyderabad campus, which is
 ## Prompt 9 (2026-12-24): entry points, access and the Fest tab
 
 > you can remove the nort/east gate. there is only one main gate.also there is no seperate entry point for all these places, the entry points should only be there for like for people coming to fest- they will be getting qr with the places they have been given access to, for ex they can enter thrugh main gate, they have access to auditorium, to lib lawns where the main stage performance will be going. like that i want it to be. also the the check points should only be for main gate, auditorrium, lib laws, artist backstage pass, pit entry. make this for a seperate fest tab. like if a fest is being organised everyone can be tracked there
+
+## Prompt 10 (2026-12-24): name changes and the brief as a checklist
+
+Sent with the text of the hackathon brief (mandatory baseline, deliverables, judging criteria and ground rules), which is not repeated here.
+
+> i have changed few names rest this is the checklist

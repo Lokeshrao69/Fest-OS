@@ -21,6 +21,17 @@ Festivals for thousands of people are still run on spreadsheets, group chats and
 | Overcrowding | Live occupancy, warnings, a hard stop at capacity and one-tap pausing |
 | Campus Wi-Fi | Schedule, map and plan work offline. Payments wait instead of pretending |
 
+### The brief, line by line
+
+| Asked for | Where to see it |
+|---|---|
+| Roles and login | Six roles: attendee, club, vendor, admin, security, guest. Each has its own workspace and server-side permissions |
+| Room booking | Club: **Venue calendar**, **Request a venue**. Admin: **Booking requests**. Purpose, time, headcount and requirements included |
+| Coupons and wallet | Attendee: **Wallet**. Top up, balance, history, and one-time QR codes redeemed at food stalls and at the event counter |
+| Guest management | **Guests**: invitations, schedule, travel and stay details. **Scanner**: QR check-in |
+| Admin dashboard | **Command centre**: bookings, sales, footfall and pending approvals, live |
+| Beyond the brief | **Fest** tracker, **FestPulse** rehearsal, **Attack lab**, campus map with routes, offline schedule |
+
 **Two things to try first:** the **Attack lab** fires real simultaneous attacks at the app and shows what the database says afterwards. **FestPulse** rehearses a busy festival through the real services, in an isolated copy.
 
 | | |
@@ -70,9 +81,9 @@ Password for all: `FestOS-demo-2026`. The sign-in page also has one-tap buttons.
 |---|---|---|
 | Administrator | `admin@demo.festos.example` | Decide bookings, run operations, review money, people and security |
 | Club | `music.club@demo.festos.example`, `tech.club@…` | Request venues, publish events, invite guests |
-| Vendor | `rolls.vendor@demo.festos.example`, `dosa.vendor@…` | Take orders, redeem codes, manage the menu, request refunds |
+| Vendor | `rolls.vendor@demo.festos.example`, `dosa.vendor@…`, `event.vendor@…` | Take orders, redeem codes, manage the menu, request refunds |
 | Attendee | `aanya@demo.festos.example`, `kabir@…` | Plan, pay, show a pass, find the way |
-| Security | `security@demo.festos.example` | Scan at assigned checkpoints, handle incidents |
+| Security | `security@demo.festos.example` | Scan at assigned entry points, handle incidents |
 | Guest | `guest@demo.festos.example` | Answer an invitation, see their schedule and pass |
 
 These exist only when `DEMO_MODE=true`. Follow the [demo guide](docs/DEMO_GUIDE.md) for six short stories.
@@ -120,7 +131,7 @@ One process serves everything from one origin. Live messages say only *what* cha
 
 Measured on one laptop on 24 December 2026. Details and caveats are in [TEST_RESULTS.md](docs/TEST_RESULTS.md).
 
-- 107 unit and integration tests and 22 browser tests pass.
+- 107 unit and integration tests and 23 browser tests pass.
 - 20 payment codes sent 20 times each at once: 400 requests, **20 charges**.
 - 200 approvals for 40 contested slots: **40 approved**, no overlaps.
 - 60 passes scanned 5 times each at once: **60 admissions**.
