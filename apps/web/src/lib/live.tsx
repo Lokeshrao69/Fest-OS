@@ -10,7 +10,7 @@ const TOPICS: Record<string, string[]> = {
   bookings: ['bookings', 'booking', 'schedule', 'overview', 'analytics'], venues: ['tracker', 'venues', 'overview', 'map', 'events', 'checkpoints'], events: ['events', 'itinerary', 'overview'], wallet: ['wallet'],
   payments: ['wallet', 'payreq', 'orders', 'order', 'stall', 'sales'], orders: ['orders', 'order', 'payreq'], overview: ['overview', 'analytics', 'ledger', 'reconciliation', 'vendors'], security: ['security', 'overview'],
   refunds: ['refunds', 'orders', 'overview', 'stall'], guests: ['guests', 'overview', 'passes'], passes: ['pass', 'passes', 'guest', 'tracker'], scans: ['tracker', 'passes', 'guests', 'scans', 'checkpoints', 'overview', 'security', 'analytics'], occupancy: ['map', 'venues', 'events', 'checkpoints'],
-  stalls: ['map', 'stalls', 'stall', 'vendors', 'overview'], notifications: ['notifications', 'announcements'], incidents: ['incidents', 'overview'], checkpoints: ['checkpoints'], festival: ['map'], simulation: ['simulation'],
+  stalls: ['map', 'stalls', 'stall', 'vendors', 'overview'], notifications: ['notifications', 'announcements'], incidents: ['incidents', 'overview'], checkpoints: ['checkpoints'], festival: ['map'], bst: ['bst'], simulation: ['simulation'],
 };
 export type Link = 'connected' | 'reconnecting' | 'offline';
 const Ctx = createContext<Link>('reconnecting');

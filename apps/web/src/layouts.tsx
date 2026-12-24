@@ -3,6 +3,7 @@ import type { Role } from '@festos/shared';
 import { Activity, BadgeCheck, Bell, BookOpenCheck, CalendarDays, CalendarRange, ChartColumn, ClipboardList, Compass, FlaskConical, Gauge, History, House, Landmark, LogOut, Map, Megaphone, Menu as MenuIcon, Moon, ScanLine, Settings, ShieldCheck, Siren, Store, Sun, Ticket, UserRound, Users, UtensilsCrossed, WalletCards, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { BstBar } from './components/bst';
 import { Mark, Wordmark } from './components/brand';
 import { clsx, IconButton } from './components/ui';
 import { api } from './lib/api';
@@ -21,9 +22,9 @@ const TABS: [string, string, LucideIcon][] = [['/app', 'Home', House], ['/app/ev
 export function AttendeeLayout() {
   const link = useLink();
   return <div className="mx-auto min-h-dvh max-w-5xl pb-24 md:pb-10"><Skip />
-    <header className="no-print sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-paper px-4"><Link to="/app" aria-label="FestOS home"><Wordmark /></Link>
+    <div className="sticky top-0 z-30"><BstBar /><header className="no-print flex h-16 items-center gap-2 border-b border-line bg-paper px-4"><Link to="/app" aria-label="FestOS home"><Wordmark /></Link>
       <nav aria-label="Main" className="ml-6 hidden gap-1 md:flex">{TABS.map(([to, l]) => <NavLink key={to} to={to} end={to === '/app'} className={({ isActive }) => clsx('rounded-lg px-3 py-2 font-medium', isActive ? 'bg-accent-soft text-accent' : 'text-ink-2 hover:text-ink')}>{l}</NavLink>)}</nav>
-      <div className="ml-auto flex items-center"><ConnectionStatus compact /><ThemeToggle /><BellLink to="/app/notifications" /></div></header>
+      <div className="ml-auto flex items-center"><ConnectionStatus compact /><ThemeToggle /><BellLink to="/app/notifications" /></div></header></div>
     {link === 'offline' && <p role="status" className="bg-warn-soft px-4 py-2 text-sm text-warn">You are offline. The schedule, map and your saved plan still work. Payments need a connection.</p>}
     <main id="main" className="px-4 pt-5"><Outlet /></main>
     <nav aria-label="Main" className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">{TABS.map(([to, l, I]) => <NavLink key={to} to={to} end={to === '/app'} className={({ isActive }) => clsx('flex h-16 flex-col items-center justify-center gap-1 text-[13px] font-medium', isActive ? 'text-accent' : 'text-ink-3')}><I className="size-[22px]" />{l}</NavLink>)}</nav>
@@ -57,7 +58,7 @@ export function WorkLayout() {
     <aside className="no-print sticky top-0 hidden h-dvh flex-col bg-night text-[#f7f3ea] lg:flex">{side}</aside>
     {open && <div className="fixed inset-0 z-40 lg:hidden"><button aria-label="Close menu" className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} /><aside className="relative flex h-full w-72 flex-col bg-night text-[#f7f3ea]">{side}</aside></div>}
     <div className="min-w-0">
-      {simulated && <div role="status" className="sticky top-0 z-30 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-warn-fill px-4 py-2 font-medium text-[#14162e]"><span className="animate-live size-2.5 rounded-full bg-[#14162e]" />SIMULATION MODE. Everything here is generated data.<button className="underline underline-offset-4" onClick={() => void switchFestival(null).then(() => go('/admin/festpulse'))}>Return to {user.festival.kind === 'simulation' ? 'the festival' : user.festival.name}</button></div>}
+      <div className="sticky top-0 z-30"><BstBar />{simulated && <div role="status" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-warn-fill px-4 py-2 font-medium text-[#14162e]"><span className="animate-live size-2.5 rounded-full bg-[#14162e]" />SIMULATION MODE. Everything here is generated data.<button className="underline underline-offset-4" onClick={() => void switchFestival(null).then(() => go('/admin/festpulse'))}>Return to {user.festival.kind === 'simulation' ? 'the festival' : user.festival.name}</button></div>}</div>
       <header className="no-print flex h-14 items-center gap-1 border-b border-line px-3 lg:px-6"><IconButton label="Open menu" className="lg:hidden" onClick={() => setOpen(true)}><MenuIcon className="size-5" /></IconButton><span className="lg:hidden"><Mark size={24} /></span><div className="ml-auto flex items-center gap-1"><ConnectionStatus /><ThemeToggle /><BellLink to={`${base}/notifications`} /></div></header>
       <main id="main" className="mx-auto max-w-[96rem] px-4 py-5 lg:px-6"><Outlet /></main>
     </div></div>;

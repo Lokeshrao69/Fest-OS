@@ -6,6 +6,7 @@ import { api, NetworkError } from '@/lib/api';
 import { dayKey, range, time } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import type { FestEvent, MapVenue, Stall } from '@/lib/types';
+import { BstTime } from './bst';
 import { Poster } from './brand';
 import { attempt, clsx, IconButton, Tag } from './ui';
 
@@ -31,7 +32,7 @@ export function EventRow({ e, to, trailing, note }: { e: FestEvent; to?: string;
   const live = isLive(e); const off = e.status === 'cancelled';
   return <article className={clsx('relative flex overflow-hidden rounded-xl border border-line bg-surface')}>
     <div className="relative w-[5.5rem] shrink-0 sm:w-28"><Poster id={e.id} category={e.category} className={clsx('absolute inset-0 size-full', (off || isOver(e)) && 'opacity-45 grayscale')} /><div className="absolute inset-y-0 -right-[7px] w-3.5 bg-[radial-gradient(circle_4px_at_center,var(--surface)_98%,transparent)] bg-[length:14px_14px]" /></div>
-    <div className="min-w-0 flex-1 py-3 pr-2 pl-4"><p className="num flex flex-wrap items-center gap-x-2 text-sm text-ink-2">{live ? <span className="font-semibold text-good">On now, until {time(e.endTime)}</span> : off ? <span className="font-semibold text-bad">Cancelled</span> : <>{range(e.startTime, e.endTime)}{isOver(e) && ', finished'}</>}</p>
+    <div className="min-w-0 flex-1 py-3 pr-2 pl-4"><p className="num flex flex-wrap items-center gap-x-2 text-sm text-ink-2">{live ? <span className="font-semibold text-good">On now, until {time(e.endTime)}</span> : off ? <span className="font-semibold text-bad">Cancelled</span> : <>{range(e.startTime, e.endTime)}{isOver(e) && ', finished'}</>}<BstTime e={e} /></p>
       <h3 className="mt-0.5 leading-snug font-semibold">{to ? <Link to={to} className="after:absolute after:inset-0 hover:underline">{e.title}</Link> : e.title}</h3>
       <p className="mt-1 flex items-center gap-1 text-sm text-ink-2"><MapPin className="size-3.5 shrink-0" />{e.venue}</p>{note && <div className="mt-1.5 text-sm text-ink-2">{note}</div>}</div>
     {trailing && <div className="relative z-10 flex items-center pr-1">{trailing}</div>}

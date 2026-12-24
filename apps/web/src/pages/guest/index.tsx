@@ -1,3 +1,4 @@
+import { BstBar } from '@/components/bst';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BedDouble, CarFront, LogOut, MapPin, Mic, Phone, PlaneLanding, PlaneTakeoff } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -14,7 +15,7 @@ import type { GuestView } from '@/lib/types';
 
 export function GuestHome() {
   const { signOut } = useSession(); const go = useNavigate(); const qc = useQueryClient(); const q = useQuery({ queryKey: ['guest'], queryFn: () => api.get<GuestView>('/guests/me') });
-  return <div className="mx-auto max-w-3xl px-4 pb-12"><header className="no-print flex h-16 items-center"><Wordmark /><div className="ml-auto flex items-center"><ConnectionStatus compact /><ThemeToggle /><IconButton label="Sign out" onClick={() => void signOut().then(() => go('/login'))}><LogOut className="size-5" /></IconButton></div></header><main className="pt-4"><Load q={q}>{(g) => <GuestPortal g={g} respond={(a, note) => attempt(async () => { await api.post(`/guests/me/${a ? 'accept' : 'decline'}`, { note }); await qc.invalidateQueries({ queryKey: ['guest'] }); })} />}</Load></main></div>;
+  return <><div className="sticky top-0 z-30"><BstBar /></div><div className="mx-auto max-w-3xl px-4 pb-12"><header className="no-print flex h-16 items-center"><Wordmark /><div className="ml-auto flex items-center"><ConnectionStatus compact /><ThemeToggle /><IconButton label="Sign out" onClick={() => void signOut().then(() => go('/login'))}><LogOut className="size-5" /></IconButton></div></header><main className="pt-4"><Load q={q}>{(g) => <GuestPortal g={g} respond={(a, note) => attempt(async () => { await api.post(`/guests/me/${a ? 'accept' : 'decline'}`, { note }); await qc.invalidateQueries({ queryKey: ['guest'] }); })} />}</Load></main></div></>;
 }
 export function GuestPortal({ g, respond }: { g: GuestView; respond: (accept: boolean, note: string) => Promise<unknown> }) {
   const [note, setNote] = useState(''); const [busy, setBusy] = useState(false); const act = async (a: boolean) => { setBusy(true); await respond(a, note); setBusy(false); }; const first = g.name.replace(/^(Dr|Hon)\.\s/, '').split(' ')[0];
