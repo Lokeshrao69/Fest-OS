@@ -2761,3 +2761,7 @@ Sent with a Google Maps screenshot of the BITS Pilani Hyderabad campus, which is
 ## Prompt 5 (2026-12-24): rooms, capacities and first aid
 
 > upstairs of auditorium, tutorial can be anythingbetween g101-107,201-207, or f102-105,201-207. auditorium is around 1000, amphitheatre is around 100, all other tut rooms be around 60 and rooms like f102,103,104,105 are lecture halls so around 300, the first aid points are anywhere in ends of library halls which is between library and A block that grass area.
+
+## Prompt 6 (2026-12-24): main stage and capacities
+
+> yes amphitheatre is small, it can accomodate only about 150-200 at max, the auditorium is 1000 or around 1200 ig, but library lawns is where everything happens so around 1200 there.
