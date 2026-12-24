@@ -254,6 +254,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
   await d.q(`UPDATE venues v SET occupancy = (SELECT count(*) FROM admissions a WHERE a.venue_id=v.id AND a.exited_at IS NULL) WHERE v.festival_id=$1`, [fest]);
 
   // ── Operations
+  await d.q(`UPDATE festivals SET bst_minutes=45, bst_set_at=$2, bst_set_by='Resonance Music Club' WHERE id=$1`, [fest, plus(now, -12)]);
   await d.q(`INSERT INTO incidents (festival_id, category, severity, venue_id, location, description, reporter_id, status, created_at) VALUES
     ($1,'technical','medium',$2,'Central Workshop, row 3','Two power strips tripped. Benches 9 to 12 have no power.',$4,'open',$5), ($1,'crowd','high',$3,'Gaming Arena entrance','Queue is blocking the corridor to the fire door.',$4,'in_progress',$6)`, [fest, venue['workshop-lab'], venue['gaming-arena'], guard.id, plus(now, -18), plus(now, -42)]);
   await d.q(`INSERT INTO incidents (festival_id, category, severity, location, description, reporter_id, status, resolution, created_at, resolved_at) VALUES ($1,'lost_found','low','Help desk, Main Gate','Blue backpack handed in.',$2,'resolved','Returned to its owner after ID check.',$3,$4)`, [fest, guard.id, plus(now, -300), plus(now, -240)]);

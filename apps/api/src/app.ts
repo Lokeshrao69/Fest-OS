@@ -19,6 +19,7 @@ import { guestRoutes, invitationRoutes, passRoutes } from './modules/guests/rout
 import { checkinRoutes } from './modules/checkins/routes.ts';
 import { announcementRoutes, notificationRoutes } from './modules/notifications/routes.ts';
 import { incidentRoutes } from './modules/incidents/routes.ts';
+import { bstRoutes } from './modules/festivals/routes.ts';
 import { adminRoutes } from './modules/admin/routes.ts';
 
 export function createApp() {
@@ -80,6 +81,7 @@ export function createApp() {
   api.use('/notifications', notificationRoutes);
   api.use('/announcements', announcementRoutes);
   api.use('/incidents', incidentRoutes);
+  api.use('/bst', bstRoutes);
   api.use('/admin', adminRoutes);
   api.use(checkinRoutes);
   api.use(() => { throw new AppError(404, 'NOT_FOUND', 'No such endpoint'); });
