@@ -71,3 +71,5 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   if (e.status >= 500) log.error({ err, requestId: req.id, path: req.path }, 'request failed');
   res.status(e.status).json({ error: { code: e.code, message: e.message, details: e.details, requestId: req.id } });
 }
+/** Anonymous reads are keyed by address, so the ceiling is high enough for a campus behind one NAT. */
+export const publicLimiter = rateLimit({ windowMs: 60_000, limit: Math.max(3000, env.RATE_LIMIT_PER_MINUTE), standardHeaders: false, legacyHeaders: false, handler: tooMany });
