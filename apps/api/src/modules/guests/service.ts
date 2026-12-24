@@ -1,11 +1,11 @@
-import type { guestSchema } from '@festos/shared';
+import { can, type guestSchema } from '@festos/shared';
 import type { z } from 'zod';
 import { db, withTx, type Db, type Row, type Tx } from '../../database/pool.ts';
 import type { Actor } from '../../security/session.ts';
 import { randomToken, sha256 } from '../../security/tokens.ts';
 import { AppError, badRequest, conflict, notFound } from '../../utilities/errors.ts';
 import { activity, audit } from '../audit/service.ts';
-import { clubUsers, notify, roleUsers } from '../notifications/service.ts';
+import { clubUsers, notify, usersWith } from '../notifications/service.ts';
 import { guestPass, issuePass } from '../passes/service.ts';
 import { emit, rooms } from '../../realtime/io.ts';
 
@@ -17,16 +17,16 @@ export const listGuests = (a: Actor, f: { limit: number; offset: number }) => db
   `SELECT g.*, i.status AS invitation_status, i.invited_at, i.responded_at, i.response_note, e.title AS event, e.start_time AS event_start, v.name AS venue, c.name AS club, p.id AS pass_id, p.status AS pass_status, p.serial,
      (SELECT min(entered_at) FROM admissions x WHERE x.pass_id = p.id) AS arrived_at, count(*) OVER () AS total
    FROM guests g JOIN invitations i ON i.guest_id = g.id LEFT JOIN events e ON e.id = g.event_id LEFT JOIN venues v ON v.id = e.venue_id LEFT JOIN clubs c ON c.id = g.club_id LEFT JOIN passes p ON p.guest_id = g.id
-   WHERE g.festival_id = $1 AND ($2 OR g.club_id = ANY($3)) ORDER BY g.created_at DESC, g.id LIMIT $4 OFFSET $5`, [a.festivalId, a.role === 'admin', a.clubIds, f.limit, f.offset]);
+   WHERE g.festival_id = $1 AND ($2 OR g.club_id = ANY($3)) ORDER BY g.created_at DESC, g.id LIMIT $4 OFFSET $5`, [a.festivalId, can(a.role, 'programme'), a.clubIds, f.limit, f.offset]);
 async function lock(tx: Tx, a: Actor, id: string): Promise<Row> {
   const g = await tx.one('SELECT g.*, i.status AS invitation_status FROM guests g JOIN invitations i ON i.guest_id = g.id WHERE g.id = $1 AND g.festival_id = $2 FOR UPDATE', [id, a.festivalId]);
-  if (!g || (a.role !== 'admin' && !a.clubIds.includes(g.clubId))) throw notFound('Guest');
+  if (!g || (!can(a.role, 'programme') && !a.clubIds.includes(g.clubId))) throw notFound('Guest');
   return g;
 }
 async function checkEvent(d: Db, a: Actor, eventId?: string | null) {
   if (!eventId) return;
   const e = await d.one('SELECT club_id FROM events WHERE id = $1 AND festival_id = $2', [eventId, a.festivalId]);
-  if (!e || (a.role !== 'admin' && !a.clubIds.includes(e.clubId))) throw badRequest('Choose one of your own events');
+  if (!e || (!can(a.role, 'programme') && !a.clubIds.includes(e.clubId))) throw badRequest('Choose one of your own events');
 }
 export const createGuest = (a: Actor, g: GuestInput) => withTx(async (tx) => {
   await checkEvent(tx, a, g.eventId);
@@ -90,7 +90,7 @@ async function respond(tx: Tx, where: string, arg: string, accept: boolean, note
   if (accept) await issuePass(tx, { festivalId: g.festivalId, guestId: g.id, holderName: g.name, type: g.category });
   await audit(tx, { userId: null, festivalId: g.festivalId }, `guest.${target}`, 'guest', g.id);
   await activity(tx, g.festivalId, 'guest', `${g.name} ${target} the invitation`, accept ? 'good' : 'warn');
-  const staff = g.clubId ? await clubUsers(tx, g.clubId) : await roleUsers(tx, g.festivalId, 'admin');
+  const staff = g.clubId ? await clubUsers(tx, g.clubId) : await usersWith(tx, g.festivalId, 'programme');
   await notify(tx, g.festivalId, staff, { kind: 'guest', title: `Invitation ${target}`, body: g.name, link: g.clubId ? '/club/guests' : '/admin/guests' });
   changed(tx, { festivalId: g.festivalId }, g.clubId);
   tx.afterCommit(() => emit(rooms.ops(g.festivalId), 'overview'));

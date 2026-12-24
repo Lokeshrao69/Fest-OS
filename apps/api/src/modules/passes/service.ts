@@ -1,12 +1,12 @@
-import { PASS_ZONES, type PassType, type Role, type Zone } from '@festos/shared';
+import { SINGLE_ENTRY_PASSES, SINGLE_ENTRY_ZONES, PASS_ZONES, type PassType, type Role, type Zone } from '@festos/shared';
 import { db, withTx, type Db, type Row } from '../../database/pool.ts';
 import { passCredential, shortCode } from '../../security/tokens.ts';
 import type { Actor } from '../../security/session.ts';
-import { notFound } from '../../utilities/errors.ts';
+import { conflict, notFound } from '../../utilities/errors.ts';
 import { audit } from '../audit/service.ts';
 import { emit, rooms } from '../../realtime/io.ts';
 
-export const ROLE_PASS: Record<Role, PassType | null> = { attendee: 'attendee', club: 'organiser', admin: 'organiser', vendor: 'vendor', security: 'volunteer', guest: null };
+export const ROLE_PASS: Record<Role, PassType | null> = { attendee: 'attendee', club: 'organiser', admin: 'organiser', su_president: 'organiser', su_gensec: 'organiser', su_cultsec: 'organiser', vendor: 'vendor', security: 'volunteer', guest: null };
 
 /** Valid from the eve of the festival (or now, for late issue) until the morning after it ends. */
 export async function issuePass(d: Db, p: { festivalId: string; userId?: string | null; guestId?: string | null; holderName: string; type: PassType }) {
@@ -16,10 +16,13 @@ export async function issuePass(d: Db, p: { festivalId: string; userId?: string 
      FROM festivals f WHERE f.id = $1 RETURNING id, serial, credential_version`,
     [p.festivalId, p.userId ?? null, p.guestId ?? null, p.holderName, p.type, `${p.type.slice(0, 3).toUpperCase()}-${shortCode(4)}-${shortCode(4)}`, PASS_ZONES[p.type]]))!;
 }
+/** Stages this pass has already opened today and cannot open again. */
+const USED = `ARRAY(SELECT DISTINCT v.zone FROM admissions a JOIN venues v ON v.id = a.venue_id WHERE a.pass_id = p.id AND NOT a.readmit AND fest_day(a.entered_at, f.timezone) = fest_day(now(), f.timezone)
+  AND v.zone IN ('${SINGLE_ENTRY_ZONES.join("','")}') AND p.pass_type IN ('${SINGLE_ENTRY_PASSES.join("','")}'))`;
 const SELECT = `SELECT p.id, p.holder_name, p.pass_type, p.serial, p.zones, p.valid_from, p.valid_until, p.credential_version, p.guest_id, p.user_id,
   CASE WHEN p.status = 'revoked' THEN 'revoked' WHEN now() >= p.valid_until THEN 'expired' WHEN now() < p.valid_from THEN 'upcoming' ELSE 'active' END AS status,
   (SELECT v.name FROM admissions a JOIN venues v ON v.id = a.venue_id WHERE a.pass_id = p.id AND a.exited_at IS NULL ORDER BY a.layer DESC LIMIT 1) AS inside,
-  f.name AS festival_name, f.starts_on, f.ends_on FROM passes p JOIN festivals f ON f.id = p.festival_id`;
+  ${USED} AS used_today, f.name AS festival_name, f.starts_on, f.ends_on FROM passes p JOIN festivals f ON f.id = p.festival_id`;
 /** The QR credential is derived on demand and returned only to the holder, never in admin lists. */
 const withCredential = (p: Row) => ({ ...p, credential: p.status === 'revoked' ? null : passCredential(p.id, p.credentialVersion) });
 
@@ -64,9 +67,25 @@ export const setAccess = (a: Actor, id: string, zones: Zone[]) => withTx(async (
   return { id, zones };
 });
 
-export const setPass = (a: Actor, id: string, action: 'revoke' | 'regenerate') => withTx(async (tx) => {
+/** Lets someone back into a stage they have already used today, once. Also closes a stay they left without scanning out of. */
+export const readmit = (a: Actor, id: string, zone: Zone) => withTx(async (tx) => {
+  // Same lock order as a scan: the pass, then the venue.
+  const p = await tx.one('SELECT user_id FROM passes WHERE id = $1 AND festival_id = $2 FOR UPDATE', [id, a.festivalId]);
+  const v = await tx.one('SELECT id FROM venues WHERE festival_id = $1 AND zone = $2 FOR UPDATE', [a.festivalId, zone]);
+  if (!p || !v) throw notFound('Pass');
+  const closed = await tx.q(`UPDATE admissions SET exited_at = now(), exit_reason = 'transfer' WHERE pass_id = $1 AND venue_id = $2 AND exited_at IS NULL RETURNING id`, [id, v.id]);
+  if (closed.length) await tx.q('UPDATE venues SET occupancy = occupancy - 1 WHERE id = $1', [v.id]);
+  await tx.q('UPDATE admissions SET readmit = true WHERE pass_id = $1 AND venue_id = $2', [id, v.id]);
+  await audit(tx, a, 'pass.readmit', 'pass', id, { zone });
+  tx.afterCommit(() => { emit(rooms.ops(a.festivalId), 'passes'); if (closed.length) emit(rooms.everyone(a.festivalId), 'occupancy'); if (p.userId) emit(rooms.user(p.userId), 'passes'); });
+  return { id, zone };
+});
+/** `restore` brings a revoked pass back with the same QR. `regenerate` is only for a stolen code: the old one stops working. */
+export const setPass = (a: Actor, id: string, action: 'revoke' | 'restore' | 'regenerate') => withTx(async (tx) => {
+  if (action !== 'revoke' && await tx.one(`SELECT 1 FROM passes p JOIN invitations i ON i.guest_id = p.guest_id WHERE p.id = $1 AND p.festival_id = $2 AND i.status <> 'accepted'`, [id, a.festivalId])) throw conflict('INVITATION_CLOSED', 'This guest is no longer invited. Invite them again first.');
   const p = await tx.one(action === 'revoke'
     ? `UPDATE passes SET status = 'revoked' WHERE id = $1 AND festival_id = $2 RETURNING user_id, serial`
+    : action === 'restore' ? `UPDATE passes SET status = 'active' WHERE id = $1 AND festival_id = $2 RETURNING user_id, serial`
     : `UPDATE passes SET status = 'active', credential_version = credential_version + 1 WHERE id = $1 AND festival_id = $2 RETURNING user_id, serial`, [id, a.festivalId]);
   if (!p) throw notFound('Pass');
   await audit(tx, a, `pass.${action}`, 'pass', id, { serial: p.serial });

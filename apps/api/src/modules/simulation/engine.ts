@@ -17,7 +17,7 @@ import { buildWorld, synthetic, type World } from './world.ts';
 import { purgeFestival } from './demo.ts';
 
 type Input = z.output<typeof simulationSchema>;
-interface Person { actor: Actor & { passId: string | null }; balance: number; onCampus: boolean; venue: string | null }
+interface Person { actor: Actor & { passId: string | null }; balance: number; onCampus: boolean; venue: string | null; seen: Set<string> }
 interface Run { id: string; input: Input; owner: Actor; world: World; r: Rng; people: Person[]; tick: number; timer?: NodeJS.Timeout; busy: Promise<void>; state: 'running' | 'paused' | 'ended'; stats: Record<string, number>; log: { at: string; text: string; tone: string }[]; failures: number; day: number }
 /** One run at a time, driven by this process. Every action calls the same service functions the API uses. */
 let run: Run | null = null;
@@ -39,7 +39,7 @@ const MIX: Record<string, Partial<Record<Op, number>>> = {
 async function person(x: Run): Promise<Person | null> {
   if (x.people.length >= SIM_LIMITS.maxAttendees) return null;
   const actor = await withTx((tx) => synthetic(tx, x.world.festivalId, 'attendee', `${x.r.pick(FIRST)} ${x.r.pick(LAST)}`));
-  const p: Person = { actor, balance: 0, onCampus: false, venue: null };
+  const p: Person = { actor, balance: 0, onCampus: false, venue: null, seen: new Set() };
   x.people.push(p); bump(x, 'registrations');
   return p;
 }
@@ -70,7 +70,7 @@ const OPS: Record<Op, (x: Run) => Promise<void>> = {
   async fill(x) {
     const p = await person(x); if (!p) return;
     const s = await scanAt(x, p.actor.passId!, 'main-auditorium', 'in');
-    if (s.ok) { p.venue = 'main-auditorium'; bump(x, 'entries'); if (s.occupancy === s.capacity) say(x, `Main Auditorium is full at ${s.capacity}`, 'bad'); }
+    if (s.ok) { p.venue = 'main-auditorium'; p.seen.add('main-auditorium'); bump(x, 'entries'); if (s.occupancy === s.capacity) say(x, `Main Auditorium is full at ${s.capacity}`, 'bad'); }
     else { bump(x, 'admissionsRefused'); say(x, `Entry refused: ${s.message.toLowerCase()} (${s.occupancy}/${s.capacity})`, 'warn'); }
   },
   async order(x) {
@@ -98,8 +98,9 @@ const OPS: Record<Op, (x: Run) => Promise<void>> = {
   },
   async move(x) {
     const p = x.people.length ? x.r.pick(x.people) : null; if (!p) return;
-    const v = x.r.pick(['library-lawns', 'library-lawns', 'main-auditorium']);
-    const s = await scanAt(x, p.actor.passId!, v, 'in'); if (s.ok) { p.venue = v; bump(x, 'entries'); } else bump(x, 'admissionsRefused');
+    const open = ['library-lawns', 'library-lawns', 'main-auditorium'].filter((v) => !p.seen.has(v)); if (!open.length) return; // each stage admits a pass once a day
+    const v = x.r.pick(open);
+    const s = await scanAt(x, p.actor.passId!, v, 'in'); if (s.ok) { p.venue = v; p.seen.add(v); bump(x, 'entries'); } else bump(x, 'admissionsRefused');
   },
   async leave(x) {
     const p = x.people.find((q) => q.venue || q.onCampus); if (!p) return;

@@ -4,7 +4,7 @@ import { allow, h, me, parse } from '../../middleware/http.ts';
 import { checkpoints, recentScans, scan } from './service.ts';
 
 export const checkinRoutes = Router();
-checkinRoutes.use(['/check-ins', '/check-outs', '/checkpoints', '/scans'], allow('security', 'admin'));
+checkinRoutes.use(['/check-ins', '/check-outs', '/checkpoints', '/scans'], allow('security', 'fest'));
 checkinRoutes.post('/check-ins', h((req) => scan(me(req), parse(scanSchema, req.body), 'in')));
 checkinRoutes.post('/check-outs', h((req) => scan(me(req), parse(scanSchema, req.body), 'out')));
 checkinRoutes.get('/checkpoints', h((req) => checkpoints(me(req))));
