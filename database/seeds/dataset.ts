@@ -6,7 +6,8 @@ import { FIRST, LAST, rng } from './names.ts';
 
 export const VENUES = [
   ['main-auditorium', 'Main Auditorium', 'Flagship hall with raked seating, full lighting rig and green rooms.', 'Beside the academic block', 'north', 'auditorium', 'general', 1000, 'pamsx', true, 30, 30],
-  ['open-air-theatre', 'Amphitheatre', 'Open-air amphitheatre for concerts and headline acts.', 'South of the auditorium', 'north', 'open_air', 'general', 100, 'amsx', false, 45, 30],
+  ['library-lawns', 'Library Lawns', 'The main festival stage, on the grass between the library and A-Block.', 'Between the library and A-Block', 'north', 'open_air', 'general', 1200, 'amsx', false, 45, 30],
+  ['open-air-theatre', 'Amphitheatre', 'Small open-air amphitheatre for intimate shows.', 'South of the auditorium', 'north', 'open_air', 'general', 200, 'amsx', false, 45, 30],
   ['exhibition-hall', 'Exhibition Hall', 'Daylit gallery space with movable walls.', 'Academic block, auditorium side', 'north', 'exhibition', 'general', 250, 'pax', true, 30, 30],
   ['lecture-hall-101', 'F102', 'Tiered lecture hall with dual projection.', 'Academic block, F wing', 'north', 'lecture', 'general', 300, 'pamx', true, 10, 10],
   ['seminar-hall-a', 'Seminar Hall', 'Flat-floor hall with a small platform.', 'Upstairs in the auditorium building', 'north', 'seminar', 'general', 200, 'pams', true, 15, 15],
@@ -36,7 +37,7 @@ const EVENTS: Ev[] = [
   [0, '12:00', '13:30', 'lecture-hall-101', 'launchpad', 'Entrepreneurship', 'Founders Unfiltered', 'Panel of five alumni founders', false, 200, 'Five founders on the year their company nearly closed.'],
   [0, '14:00', '17:00', 'workshop-lab', 'binary', 'Workshops', 'Build a Weather Station', null, false, 50, 'Solder, flash and calibrate a sensor you take home.'],
   [0, '15:00', '18:00', 'gaming-arena', 'pixel', 'Gaming', 'Rocket Cup: Qualifiers', null, false, 64, 'Three-a-side qualifiers. Top eight go through to tomorrow.'],
-  [0, '19:00', '21:30', 'open-air-theatre', 'resonance', 'Music', 'Battle of the Bands', 'Eight campus bands', true, null, 'Eight bands, fifteen minutes each, one headline slot at stake.'],
+  [0, '19:00', '21:30', 'library-lawns', 'resonance', 'Music', 'Battle of the Bands', 'Eight campus bands', true, null, 'Eight bands, fifteen minutes each, one headline slot at stake.'],
   [1, '09:30', '12:30', 'sports-ground', 'pixel', 'Sports', 'Ultimate Frisbee Open', null, false, 120, 'Mixed teams of seven. Turn up solo and we will place you.'],
   [1, '10:00', '13:00', 'workshop-lab', 'binary', 'Workshops', 'Intro to PCB Design', null, false, 50, 'From schematic to board layout in one morning.'],
   [1, '10:30', '12:00', 'seminar-hall-a', 'launchpad', 'Entrepreneurship', 'Pitch in Ninety Seconds', null, false, 60, 'Ninety seconds, three judges, honest feedback.'],
@@ -45,14 +46,14 @@ const EVENTS: Ev[] = [
   [1, '14:30', '16:30', 'seminar-hall-b', 'canvas', 'Art', 'Zine Making Circle', null, false, 40, 'Fold, print and staple an eight-page zine.'],
   [1, '16:00', '18:00', 'gaming-arena', 'pixel', 'Gaming', 'Rocket Cup: Finals', null, true, null, 'Last eight teams, live casting, loud crowd.'],
   [1, '17:00', '18:30', 'main-auditorium', 'canvas', 'Comedy', 'Open Mic: No Attendance', 'Hosted by Ravi Quill', false, null, 'Stand-up about hostels, lab records and group projects.'],
-  [1, '19:30', '22:00', 'open-air-theatre', 'resonance', 'Music', 'The Paper Lanterns, Live', 'The Paper Lanterns', true, null, 'Indie headliners with a full brass section.'],
+  [1, '19:30', '22:00', 'library-lawns', 'resonance', 'Music', 'The Paper Lanterns, Live', 'The Paper Lanterns', true, null, 'Indie headliners with a full brass section.'],
   [2, '09:00', '12:00', 'seminar-hall-a', 'binary', 'Technology', 'Capture the Flag', null, false, 120, 'Beginner-friendly security puzzles in teams of three.'],
   [2, '10:00', '12:00', 'sports-ground', 'pixel', 'Sports', 'Campus Relay 4 x 400', null, false, 80, 'Departments race for the relay baton.'],
   [2, '11:00', '12:30', 'lecture-hall-101', 'canvas', 'Art', 'Drawing the City', 'Noor Halden', false, 150, 'An illustrator walks through ten years of sketchbooks.'],
   [2, '13:00', '15:00', 'workshop-lab', 'canvas', 'Workshops', 'Screen Print a Poster', null, false, 40, 'Two colours, one squeegee, your own print.'],
   [2, '14:30', '16:30', 'seminar-hall-b', 'launchpad', 'Entrepreneurship', 'Pricing Workshop', null, false, 50, 'Work out what to charge, with real numbers.'],
-  [2, '17:30', '19:00', 'main-auditorium', 'resonance', 'Comedy', 'Improv Night', 'The Unrehearsed', false, null, 'Everything invented from audience suggestions.'],
-  [2, '19:30', '22:30', 'open-air-theatre', 'resonance', 'Music', 'DJ Meridian: Closing Set', 'DJ Meridian', true, null, 'Three hours to end the biggest night of AURA.'],
+  [2, '17:30', '19:00', 'open-air-theatre', 'resonance', 'Comedy', 'Improv Night', 'The Unrehearsed', false, null, 'Everything invented from audience suggestions.'],
+  [2, '19:30', '22:30', 'library-lawns', 'resonance', 'Music', 'DJ Meridian: Closing Set', 'DJ Meridian', true, null, 'Three hours to end the biggest night of AURA.'],
   [3, '10:00', '12:00', 'lecture-hall-101', 'binary', 'Technology', 'Demo Day', null, true, 200, 'Student teams show what they built this year.'],
   [3, '11:00', '13:00', 'food-court', 'launchpad', 'Food', 'Hostel Kitchen Cook-off', null, false, 60, 'One induction plate, thirty minutes, no recipe.'],
   [3, '15:00', '17:00', 'main-auditorium', 'natya', 'Dance', 'Prize Night', 'All societies', true, null, 'Awards, thanks and the handover to next year.'],
@@ -93,7 +94,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
   const kabir = await mk('kabir', 'Kabir Malhotra', 'attendee', { interests: ['Gaming', 'Comedy'] });
   const guard = await mk('security', 'Joseph Kurien', 'security');
   const artist = await mk('guest', 'Mira Solano', 'guest');
-  for (const cp of ['North Gate', 'East Gate', 'Main Auditorium door', 'Gaming Arena door', 'Amphitheatre door']) await d.q('INSERT INTO checkpoint_assignments VALUES ($1,$2)', [checkpoint[cp], guard.id]);
+  for (const cp of ['North Gate', 'East Gate', 'Main Auditorium door', 'Gaming Arena door', 'Library Lawns door', 'Amphitheatre door']) await d.q('INSERT INTO checkpoint_assignments VALUES ($1,$2)', [checkpoint[cp], guard.id]);
 
   // ── Programme: every event sits inside an approved booking, so the calendar and schedule agree.
   const eventIds: { id: string; start: Date; end: Date; venue: string; cap: number | null; cat: string; title: string }[] = [];

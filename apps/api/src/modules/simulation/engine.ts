@@ -98,7 +98,7 @@ const OPS: Record<Op, (x: Run) => Promise<void>> = {
   },
   async move(x) {
     const p = x.people.length ? x.r.pick(x.people) : null; if (!p) return;
-    const v = x.r.pick(['food-court', 'gaming-arena', 'exhibition-hall', 'workshop-lab', 'open-air-theatre']);
+    const v = x.r.pick(['food-court', 'gaming-arena', 'exhibition-hall', 'workshop-lab', 'library-lawns', 'open-air-theatre']);
     const s = await scanAt(x, p.actor.passId!, v, 'in'); if (s.ok) { p.venue = v; bump(x, 'entries'); } else bump(x, 'admissionsRefused');
   },
   async leave(x) {
