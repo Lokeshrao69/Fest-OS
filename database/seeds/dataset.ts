@@ -119,7 +119,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
 
   // ── Requests that need attention. The first two overlap on purpose.
   await book({ club: 'resonance', venue: 'main-auditorium', title: 'Unplugged Finals', cat: 'Music', purpose: 'Acoustic finals with a seated audience', start: at(3, '10:00'), end: at(3, '12:00'), heads: 420, status: 'pending', needs: 'ams' });
-  await book({ club: 'binary', venue: 'main-auditorium', title: 'Hackathon Showcase', cat: 'Technology', purpose: 'Finalist demos and prize giving', start: at(3, '11:00'), end: at(3, '13:00'), heads: 380, status: 'pending', needs: 'pam' });
+  await book({ club: 'binary', venue: 'main-auditorium', title: 'Hackathon Showcase', cat: 'Technology', purpose: 'Finalist demos and prize giving', start: at(3, '11:00'), end: at(3, '13:00'), heads: 200, status: 'pending', needs: 'pam' });
   await book({ club: 'natya', venue: 'seminar-hall-b', title: 'Choreography Clinic', cat: 'Dance', purpose: 'Small group clinic', start: at(3, '09:00'), end: at(3, '10:30'), heads: 60, status: 'pending', needs: 'as' });
   await book({ club: 'binary', venue: 'lecture-hall-101', title: 'Quantum Evening', cat: 'Technology', start: at(2, '11:00'), end: at(2, '12:30'), heads: 150, status: 'rejected', reason: 'Lecture Hall 101 is already hosting Drawing the City at that time.' });
   await book({ club: 'resonance', venue: 'seminar-hall-a', title: 'Songwriters Round', cat: 'Music', start: at(3, '14:00'), end: at(3, '16:00'), heads: 90, status: 'draft' });
@@ -153,7 +153,9 @@ export async function seedAura(d: Db, o: SeedOptions) {
     return t;
   };
   const span = Math.min(26 * 60, Math.max(120, (+now - +at(0, '09:00')) / 60_000));
-  const times = Array.from({ length: o.payments }, () => plus(now, -Math.max(1, Math.pow(r.next(), 1.6) * span))).sort((a, b) => +a - +b);
+  // Activity happens between 08:30 and 23:30 festival time, unless the seed itself runs at night.
+  const daytime = (draw: () => Date) => { let d = draw(); for (let i = 0; i < 25; i++, d = draw()) { const m = (Math.floor(+d / 60_000) + 330) % 1440; if (m >= 510 && m < 1410) break; } return d; };
+  const times = Array.from({ length: o.payments }, () => daytime(() => plus(now, -Math.max(1, Math.pow(r.next(), 1.6) * span)))).sort((a, b) => +a - +b);
   const paid: { id: string; v: (typeof vendor)[number]; p: (typeof people)[number]; paise: number; when: Date }[] = [];
   for (const when of times) {
     const p = r.chance(0.04) ? people[0] : r.pick(people); const v = r.pick([vendor[0], vendor[0], vendor[1], vendor[1], vendor[1], vendor[2], vendor[3], vendor[3], vendor[4], vendor[5]]);
@@ -189,13 +191,13 @@ export async function seedAura(d: Db, o: SeedOptions) {
   };
   const on: string[] = []; const gate = () => (r.chance(0.65) ? 'North Gate' : 'East Gate');
   for (const p of people.slice(1)) {
-    if (span > 900 && r.chance(0.4)) { const w = plus(now, -r.int(900, Math.floor(span))); await enter(p.pass, 'campus', gate(), w, plus(w, r.int(90, 400))); }
-    if (r.chance(0.72)) { await enter(p.pass, 'campus', gate(), plus(now, -Math.ceil(Math.pow(r.next(), 1.3) * 420) - 25)); on.push(p.pass); }
+    if (span > 900 && r.chance(0.4)) { const w = daytime(() => plus(now, -r.int(900, Math.floor(span)))); await enter(p.pass, 'campus', gate(), w, plus(w, r.int(90, 400))); }
+    if (r.chance(0.85)) { await enter(p.pass, 'campus', gate(), daytime(() => plus(now, -Math.ceil(Math.pow(r.next(), 1.3) * 420) - 3))); on.push(p.pass); }
   }
   let k = 0;
-  for (const [slug, share] of [['workshop-lab', 0.93], ['gaming-arena', 0.8], ['exhibition-hall', 0.22], ['food-court', 0.12]] as const) {
+  for (const [slug, share] of [['workshop-lab', 0.93], ['gaming-arena', 0.8], ['exhibition-hall', 0.1], ['food-court', 0.07], ['main-auditorium', 0.03]] as const) {
     const v = VENUES.find((x) => x[0] === slug)!;
-    for (let n = Math.floor(v[7] * share); n > 0 && k < on.length - 5; n--) await enter(on[k++], slug, `${v[1]} door`, plus(now, -r.int(2, 22)));
+    for (let n = Math.floor(v[7] * share); n > 0 && k < on.length - 5; n--) await enter(on[k++], slug, `${v[1]} door`, plus(now, -r.int(2, 110)));
   }
   // The large dataset also fills the headline venue.
   for (let n = Math.min(Math.floor(600 * 0.7), Math.floor((on.length - k) * 0.6)); o.attendees > 800 && n > 0; n--) await enter(on[k++], 'main-auditorium', 'Main Auditorium door', plus(now, -r.int(2, 40)));
