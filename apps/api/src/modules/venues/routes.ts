@@ -5,6 +5,7 @@ import { db, withTx } from '../../database/pool.ts';
 import { allow, h, idParam, me, parse } from '../../middleware/http.ts';
 import { conflict, isPg, notFound } from '../../utilities/errors.ts';
 import { audit, activity } from '../audit/service.ts';
+import { lockSchedule } from '../bookings/service.ts';
 import { emit, rooms } from '../../realtime/io.ts';
 
 export const venueRoutes = Router();
@@ -72,6 +73,7 @@ venueRoutes.post('/:id/maintenance', allow('admin'), h((req) => {
   const a = me(req); const id = idParam(req); const p = parse(maintenanceSchema, req.body);
   return withTx(async (tx) => {
     if (!(await tx.one('SELECT 1 FROM venues WHERE id = $1 AND festival_id = $2', [id, a.festivalId]))) throw notFound('Venue');
+    await lockSchedule(tx, id);
     try {
       const m = await tx.one('INSERT INTO venue_maintenance (venue_id, start_time, end_time, reason, created_by) VALUES ($1,$2,$3,$4,$5) RETURNING id', [id, p.startTime, p.endTime, p.reason, a.userId]);
       await audit(tx, a, 'venue.maintenance', 'venue', id, { reason: p.reason });

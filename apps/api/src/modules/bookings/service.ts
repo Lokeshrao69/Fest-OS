@@ -39,6 +39,12 @@ async function checkVenue(d: Db, a: Pick<Actor, 'festivalId'>, venueId: string, 
   if (headcount > v.capacity) throw conflict('OVER_CAPACITY', `${v.name} holds ${v.capacity} people, but ${headcount} are expected`);
   return v;
 }
+/**
+ * Queues schedule changes for one venue. This is for speed, not safety: without it, simultaneous conflicting writes wait on
+ * each other inside the exclusion constraint until PostgreSQL's one-second deadlock detector steps in. The constraint
+ * remains the guarantee. An advisory lock is used so that check-ins, which lock the venue row, are not held up.
+ */
+export const lockSchedule = (tx: Tx, venueId: string) => tx.q(`SELECT pg_advisory_xact_lock(hashtextextended('schedule:' || $1, 0))`, [venueId]);
 /** Requests keep at least the venue's own setup and cleanup buffers. */
 const values = (b: BookingInput, v: Row) => [b.venueId, b.title, b.purpose, b.category, b.startTime, b.endTime, b.headcount, b.needsProjector, b.needsAudio, b.needsMics, b.needsStage, b.needsAccessible, b.equipmentNotes, b.notes, Math.max(b.setupMinutes, v.setupMinutes), Math.max(b.cleanupMinutes, v.cleanupMinutes), b.asDraft ? 'draft' : 'pending'];
 
@@ -82,6 +88,7 @@ export async function approveBooking(a: Actor, id: string) {
       const b = await lock(tx, a, id);
       if (b.status !== 'pending') throw conflict('INVALID_STATE', `This booking is already ${b.status}`);
       const v = await checkVenue(tx, a, b.venueId, b.headcount);
+      await lockSchedule(tx, b.venueId);
       await tx.q(`UPDATE bookings SET status = 'approved', decided_by = $2, decided_at = now(), decision_reason = NULL WHERE id = $1`, [id, a.userId]);
       await history(tx, id, a.userId, 'approved');
       await audit(tx, a, 'booking.approve', 'booking', id, { venue: v.name });
