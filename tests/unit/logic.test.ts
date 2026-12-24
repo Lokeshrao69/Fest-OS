@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookingSchema, cartTotal, estimateQueue, findConflicts, formatPaise, occupancyLevel, overlaps, PASS_ZONES, passwordSchema, recommendVenues, registerSchema, route, rupeesToPaise, suggestItinerary, type PlanEvent, type VenueCandidate, type VenueNeed } from '@festos/shared';
+import { FOOTPRINTS, bookingSchema, cartTotal, estimateQueue, findConflicts, formatPaise, occupancyLevel, overlaps, PASS_ZONES, passwordSchema, recommendVenues, registerSchema, route, rupeesToPaise, suggestItinerary, type PlanEvent, type VenueCandidate, type VenueNeed } from '@festos/shared';
 
 const H = 3_600_000; const T0 = Date.UTC(2027, 0, 10, 10);
 describe('money', () => {
@@ -32,6 +32,9 @@ describe('itinerary', () => {
   it('leaves walking time and respects existing plans', () => { const p = suggestItinerary([e('a', 1), e('b', 2)], { interests: ['Music'], committed: [e('mine', 0)], now: T0 - H, walk: () => 10 }); expect(p.map((x) => x.eventId)).toEqual(['b']); });
 });
 describe('campus routing', () => {
+  it('connects every building and stall to the gate without steps', () => {
+    for (const n of [...Object.keys(FOOTPRINTS), 'stall-1', 'stall-2', 'stall-3', 'stall-4', 'stall-5', 'stall-6']) expect(route('gate-north', n, true), n).not.toBeNull();
+  });
   it('finds routes and avoids steps on request', () => { expect(route('food-court', 'main-auditorium')!.minutes).toBeGreaterThan(0); const direct = route('seminar-hall-a', 'seminar-hall-b')!; const ramp = route('seminar-hall-a', 'seminar-hall-b', true)!; expect(ramp.metres).toBeGreaterThan(direct.metres); expect(route('food-court', 'nowhere')).toBeNull(); });
 });
 describe('input validation and policy', () => {

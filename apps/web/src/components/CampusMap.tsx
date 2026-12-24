@@ -1,4 +1,4 @@
-import { FOOTPRINTS, LEVEL_LABEL, NODES, occupancyLevel, PATHS, SERVICES, type Level } from '@festos/shared';
+import { FOOTPRINTS, LANDMARKS, LEVEL_LABEL, MAP_SIZE, NODES, occupancyLevel, PATHS, SERVICES, type Level } from '@festos/shared';
 import { Fragment, type KeyboardEvent } from 'react';
 import type { MapVenue, Stall } from '@/lib/types';
 import { clsx } from './ui';
@@ -9,16 +9,20 @@ const EDGE: Record<Level, string> = { normal: 'var(--good-fill)', amber: 'var(--
 const lines = (s: string) => { const w = s.split(' '); if (s.length < 12 || w.length < 2) return [s]; const mid = Math.ceil(w.length / 2); return [w.slice(0, mid).join(' '), w.slice(mid).join(' ')]; };
 export interface MapProps { venues: MapVenue[]; stalls?: Stall[]; amber: number; red: number; selected?: string | null; onSelect?: (node: string) => void; path?: string[]; stepFree?: boolean; className?: string }
 
-/** Original drawing of a fictional campus. Colour is always backed by a percentage and, in the legend, by words. */
+/** Original schematic of the campus. Colour is always backed by a percentage and, in the legend, by words. */
 export function CampusMap({ venues, stalls = [], amber, red, selected, onSelect, path, stepFree, className }: MapProps) {
   const pick = (n: string) => onSelect ? { role: 'button', tabIndex: 0, onClick: () => onSelect(n), onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(n); } }, className: 'cursor-pointer [&:hover_.shape]:stroke-[3.5]' } : { role: 'img' };
-  return <svg viewBox="0 0 1000 625" className={clsx('h-auto w-full select-none', className)} role="group" aria-label="Campus map">
-    <rect width="1000" height="625" rx="18" fill="var(--sunken)" />
-    <path d="M28 92 Q30 24 120 26 H880 Q972 26 972 110 V520 Q970 602 880 600 H120 Q28 602 28 520Z" fill="var(--surface)" stroke="var(--line-strong)" strokeWidth="2" />
-    <g fill="var(--good-fill)" opacity=".16">{[[92, 262, 34], [70, 300, 22], [300, 88, 20], [628, 92, 24], [660, 64, 16], [430, 560, 26], [330, 590, 14], [905, 395, 24], [860, 545, 36], [905, 575, 22], [90, 590, 20], [265, 440, 18]].map(([x, y, r]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />)}</g>
+  return <svg viewBox={`0 0 ${MAP_SIZE.w} ${MAP_SIZE.h}`} className={clsx('h-auto w-full select-none', className)} role="group" aria-label="Campus map">
+    <rect width={MAP_SIZE.w} height={MAP_SIZE.h} rx="18" fill="var(--sunken)" />
+    <path d="M28 92 Q30 24 120 26 H880 Q972 26 972 110 V612 Q970 696 880 694 H120 Q28 696 28 612Z" fill="var(--surface)" stroke="var(--line-strong)" strokeWidth="2" />
+    <g fill="var(--good-fill)" opacity=".16">{[[120, 60, 20], [165, 130, 16], [420, 58, 18], [740, 80, 28], [800, 110, 18], [880, 130, 30], [110, 320, 26], [150, 345, 16], [230, 520, 24], [320, 515, 32], [270, 560, 16], [200, 640, 26], [450, 645, 24], [520, 660, 16], [905, 290, 18], [850, 390, 14]].map(([x, y, r]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />)}</g>
+    <circle cx={NODES['open-air-theatre'].x} cy={NODES['open-air-theatre'].y} r="98" fill="var(--good-fill)" opacity=".16" />
+    <g fill="var(--paper)" stroke="var(--line-strong)" strokeWidth="1.5">{LANDMARKS.map((l) => <rect key={l.label} x={l.x - l.w / 2} y={l.y - l.h / 2} width={l.w} height={l.h} rx="6" />)}</g>
     <g strokeLinecap="round" fill="none">{PATHS.map((p) => <line key={p.a + p.b} x1={NODES[p.a].x} y1={NODES[p.a].y} x2={NODES[p.b].x} y2={NODES[p.b].y} stroke={stepFree && !p.steps ? 'var(--accent-soft)' : 'var(--sunken)'} strokeWidth="15" />)}
       {PATHS.filter((p) => p.steps).map((p) => <line key={`s${p.a}${p.b}`} x1={NODES[p.a].x} y1={NODES[p.a].y} x2={NODES[p.b].x} y2={NODES[p.b].y} stroke="var(--line-strong)" strokeWidth="13" strokeDasharray="2 7" strokeLinecap="butt" />)}
       {path && path.length > 1 && <polyline points={path.map((n) => `${NODES[n].x},${NODES[n].y}`).join(' ')} stroke="var(--accent-fill)" strokeWidth="6" strokeLinejoin="round" />}</g>
+    <circle cx={NODES['j-n'].x} cy={NODES['j-n'].y} r="15" fill="var(--sunken)" stroke="var(--line-strong)" />
+    <g fill="var(--ink-2)" fontSize="13.5" textAnchor="middle">{LANDMARKS.map((l) => <text key={l.label} x={l.x} y={l.labelY ?? l.y + 5}>{l.label}</text>)}</g>
     {venues.map((v) => { const n = NODES[v.mapNode]; const f = FOOTPRINTS[v.mapNode]; if (!n || !f) return null; const level = occupancyLevel(v.occupancy, v.capacity, amber, red); const pct = Math.round((v.occupancy / v.capacity) * 100); const shut = v.status !== 'available' || v.admissionsPaused; const on = selected === v.mapNode; const gate = v.category === 'gate'; const text = gate ? ['North Gate'] : lines(v.name);
       return <g key={v.id} {...pick(v.mapNode)} aria-label={`${gate ? 'North Gate and campus' : `${v.name} ${shut ? 'Paused' : `${pct}%`}`}, ${v.occupancy} of ${v.capacity} people, ${shut ? 'admissions paused' : LEVEL_LABEL[level]}`} aria-pressed={onSelect ? on : undefined}>
         <rect className="shape" x={n.x - f.w / 2} y={n.y - f.h / 2} width={f.w} height={f.h} rx={f.round ? f.h / 2 : 7} fill={gate ? 'var(--ink)' : FILL[level]} stroke={on ? 'var(--accent-fill)' : gate ? 'var(--ink)' : EDGE[level]} strokeWidth={on ? 5 : 2} />
