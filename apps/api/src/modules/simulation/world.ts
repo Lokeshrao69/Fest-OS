@@ -1,5 +1,5 @@
-import type { Role } from '@festos/shared';
-import { VENDORS, VENUES } from '../../../../../database/seeds/dataset.ts';
+import { ZONE_LABEL, type Role } from '@festos/shared';
+import { bookable, mapNode, VENDORS, VENUES } from '../../../../../database/seeds/dataset.ts';
 import type { Tx } from '../../database/pool.ts';
 import type { Actor } from '../../security/session.ts';
 import { createUser } from '../users/service.ts';
@@ -15,8 +15,8 @@ export async function buildWorld(tx: Tx, slug: string, name: string, o: { ownerI
   const venues: Record<string, string> = {}; const checkpoints: Record<string, string> = {};
   for (const [s, n, desc, loc, area, cat, zone, cap, fac, indoor, su, cl] of VENUES) {
     venues[s] = (await tx.one(`INSERT INTO venues (festival_id, slug, name, description, location, area, category, zone, capacity, has_projector, has_audio, has_mics, has_stage, accessible, is_indoor, bookable, setup_minutes, cleanup_minutes, map_node) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING id`,
-      [f, s, n, desc, loc, area, cat, zone, o.capacity?.[s] ?? cap, fac.includes('p'), fac.includes('a'), fac.includes('m'), fac.includes('s'), fac.includes('x'), indoor, !['campus', 'backstage'].includes(s), su, cl, s === 'campus' ? 'gate-north' : s === 'backstage' ? null : s]))!.id;
-    checkpoints[s] = (await tx.one('INSERT INTO checkpoints (festival_id, venue_id, name) VALUES ($1,$2,$3) RETURNING id', [f, venues[s], s === 'campus' ? 'North Gate' : `${n} door`]))!.id;
+      [f, s, n, desc, loc, area, cat, zone, o.capacity?.[s] ?? cap, fac.includes('p'), fac.includes('a'), fac.includes('m'), fac.includes('s'), fac.includes('x'), indoor, bookable(s), su, cl, mapNode(s)]))!.id;
+    if (zone) checkpoints[s] = (await tx.one('INSERT INTO checkpoints (festival_id, venue_id, name) VALUES ($1,$2,$3) RETURNING id', [f, venues[s], ZONE_LABEL[zone]]))!.id;
   }
   const clubs: Actor[] = [];
   for (const n of ['Resonance (sim)', 'Binary (sim)']) {

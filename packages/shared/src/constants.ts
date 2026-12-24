@@ -6,19 +6,21 @@ export const BOOKING_STATUSES = ['draft', 'pending', 'approved', 'rejected', 'ca
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 export const VENUE_CATEGORIES = ['auditorium', 'lecture', 'seminar', 'lab', 'arena', 'open_air', 'sports', 'food', 'exhibition', 'gate'] as const;
 export type VenueCategory = (typeof VENUE_CATEGORIES)[number];
-export const ZONES = ['general', 'vip', 'backstage', 'workshop'] as const;
+/** The only places passes are scanned. Every other venue is open to anyone already inside the Main Gate. */
+export const ZONES = ['campus', 'auditorium', 'lawns', 'backstage', 'pit'] as const;
 export type Zone = (typeof ZONES)[number];
+export const ZONE_LABEL: Record<Zone, string> = { campus: 'Main Gate', auditorium: 'Auditorium', lawns: 'Library Lawns', backstage: 'Artist Backstage', pit: 'Pit' };
 export const PASS_TYPES = ['attendee', 'vip', 'performer', 'speaker', 'vendor', 'volunteer', 'organiser'] as const;
 export type PassType = (typeof PASS_TYPES)[number];
-/** Access zones granted by each pass type. */
+/** What each pass type opens to begin with. Organisers can change it for one person on the Fest page. */
 export const PASS_ZONES: Record<PassType, Zone[]> = {
-  attendee: ['general', 'workshop'],
-  vip: ['general', 'vip', 'workshop'],
-  performer: ['general', 'vip', 'backstage'],
-  speaker: ['general', 'vip', 'workshop'],
-  vendor: ['general'],
-  volunteer: ['general', 'workshop', 'backstage'],
-  organiser: ['general', 'vip', 'workshop', 'backstage'],
+  attendee: ['campus', 'auditorium', 'lawns'],
+  vip: ['campus', 'auditorium', 'lawns', 'pit'],
+  performer: ['campus', 'auditorium', 'lawns', 'backstage'],
+  speaker: ['campus', 'auditorium', 'lawns'],
+  vendor: ['campus'],
+  volunteer: ['campus', 'auditorium', 'lawns'],
+  organiser: ['campus', 'auditorium', 'lawns', 'backstage', 'pit'],
 };
 export const ANNOUNCEMENT_CATEGORIES = ['schedule', 'venue', 'general', 'capacity', 'operational', 'urgent'] as const;
 export const AUDIENCES = ['everyone', 'attendee', 'vendor', 'club', 'guest', 'security', 'event', 'venue'] as const;
@@ -33,7 +35,7 @@ export const SCAN_RESULTS = {
   revoked: 'Revoked pass',
   already_inside: 'Already checked in',
   not_inside: 'Not checked in here',
-  wrong_zone: 'Wrong access zone',
+  wrong_zone: 'No access to this area',
   at_capacity: 'Venue at capacity',
   paused: 'Admissions paused',
 } as const;

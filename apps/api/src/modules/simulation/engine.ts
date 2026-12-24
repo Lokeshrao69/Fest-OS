@@ -98,7 +98,7 @@ const OPS: Record<Op, (x: Run) => Promise<void>> = {
   },
   async move(x) {
     const p = x.people.length ? x.r.pick(x.people) : null; if (!p) return;
-    const v = x.r.pick(['food-court', 'gaming-arena', 'exhibition-hall', 'workshop-lab', 'library-lawns', 'open-air-theatre']);
+    const v = x.r.pick(['library-lawns', 'library-lawns', 'main-auditorium']);
     const s = await scanAt(x, p.actor.passId!, v, 'in'); if (s.ok) { p.venue = v; bump(x, 'entries'); } else bump(x, 'admissionsRefused');
   },
   async leave(x) {
@@ -124,7 +124,7 @@ const OPS: Record<Op, (x: Run) => Promise<void>> = {
   async guest(x) {
     if ((x.stats.guests ?? 0) >= 60) return;
     const name = `${x.r.pick(FIRST)} ${x.r.pick(LAST)}`;
-    const g = await createGuest(x.world.operator, { name, category: x.r.pick(['performer', 'speaker', 'vip'] as const), eventId: null, coordinatorName: 'Sim desk', coordinatorPhone: '', arrivalDetails: '', departureDetails: '', accommodation: '', transport: '', reportingPlace: 'North Gate', specialRequirements: '', internalNotes: '' });
+    const g = await createGuest(x.world.operator, { name, category: x.r.pick(['performer', 'speaker', 'vip'] as const), eventId: null, coordinatorName: 'Sim desk', coordinatorPhone: '', arrivalDetails: '', departureDetails: '', accommodation: '', transport: '', reportingPlace: 'Main Gate', specialRequirements: '', internalNotes: '' });
     const link = await invite(x.world.operator, g.id);
     const view = await respondByToken(link.path.split('/').pop()!, true, '');
     const s = await scan(x.world.guard, { credential: view.pass!.credential!, checkpointId: x.world.checkpoints.campus }, 'in');

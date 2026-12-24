@@ -13,7 +13,7 @@ export const loginSchema = z.object({ email: z.email('Enter a valid email').max(
 export const profileSchema = z.object({ fullName: text(80, 2), interests: z.array(z.enum(INTERESTS)).max(10), budgetPaise: z.int().min(0).max(100_000_00).nullable() });
 
 export const venueSchema = z.object({
-  name: text(80, 2), description: text(500), location: text(120), area: z.enum(['north', 'central', 'south']), category: z.enum(VENUE_CATEGORIES), zone: z.enum(ZONES),
+  name: text(80, 2), description: text(500), location: text(120), area: z.enum(['north', 'central', 'south']), category: z.enum(VENUE_CATEGORIES),
   capacity: z.int().min(1).max(50_000), hasProjector: z.boolean(), hasAudio: z.boolean(), hasMics: z.boolean(), hasStage: z.boolean(), accessible: z.boolean(),
   accessibilityNotes: text(300), isIndoor: z.boolean(), status: z.enum(['available', 'unavailable']), setupMinutes: z.int().min(0).max(240), cleanupMinutes: z.int().min(0).max(240),
 });
@@ -49,6 +49,8 @@ export const guestSchema = z.object({
   reportingAt: when.nullish(), reportingPlace: text(120), specialRequirements: text(500), internalNotes: text(1000),
 }).refine((g) => !g.arrivalAt || !g.departureAt || Date.parse(g.departureAt) > Date.parse(g.arrivalAt), { path: ['departureAt'], message: 'Departure must be after arrival' });
 
+/** Everyone needs the Main Gate to reach anything else. To keep someone out entirely, revoke the pass. */
+export const accessSchema = z.object({ zones: z.array(z.enum(ZONES)).max(ZONES.length).refine((v) => v.includes('campus'), 'Every pass opens the Main Gate').transform((v) => ZONES.filter((x) => v.includes(x))) });
 export const scanSchema = z.object({ credential: z.string().min(4).max(300), checkpointId: uuid });
 export const announcementSchema = z.object({ title: text(120, 3), body: text(1000, 3), category: z.enum(ANNOUNCEMENT_CATEGORIES), audience: z.enum(AUDIENCES), eventId: uuid.nullish(), venueId: uuid.nullish() })
   .refine((a) => a.audience !== 'event' || a.eventId, { path: ['eventId'], message: 'Choose an event' }).refine((a) => a.audience !== 'venue' || a.venueId, { path: ['venueId'], message: 'Choose a venue' });

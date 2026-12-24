@@ -59,7 +59,7 @@ export function createApp() {
   open.use((_req, res, next) => { res.setHeader('cache-control', 'public, max-age=5'); next(); });
   open.get('/festival', h(publicFestival));
   open.get('/events', h(async () => { const f = await publicFestival(); return f ? db.q(`${PUBLIC_EVENTS} WHERE e.festival_id=$1 ORDER BY e.start_time, e.id LIMIT 500`, [f.id]) : []; }));
-  open.get('/map', h(async () => { const f = await publicFestival(); return f ? { venues: await db.q(`SELECT id, name, category, capacity, occupancy, admissions_paused, status, map_node, accessible, accessibility_notes, location FROM venues WHERE festival_id=$1 AND map_node IS NOT NULL`, [f.id]), stalls: await stalls(db, f.id) } : null; }));
+  open.get('/map', h(async () => { const f = await publicFestival(); return f ? { venues: await db.q(`SELECT id, name, category, zone, capacity, occupancy, admissions_paused, status, map_node, accessible, accessibility_notes, location FROM venues WHERE festival_id=$1 AND map_node IS NOT NULL`, [f.id]), stalls: await stalls(db, f.id) } : null; }));
   open.get('/announcements', h(async () => { const f = await publicFestival(); return f ? db.q(`SELECT id, title, body, category, created_at FROM announcements WHERE festival_id=$1 AND audience IN ('everyone','attendee') ORDER BY created_at DESC LIMIT 20`, [f.id]) : []; }));
   api.use('/public', publicLimiter, open);
   api.use('/invitations', invitationRoutes);

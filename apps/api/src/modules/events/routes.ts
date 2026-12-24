@@ -12,7 +12,7 @@ import { emit, rooms } from '../../realtime/io.ts';
 
 /** Public columns only: safe for anonymous visitors and for the offline cache. */
 export const PUBLIC_EVENTS = `SELECT e.id, e.title, e.description, e.category, e.performer, e.start_time, e.end_time, e.requires_registration, e.capacity, e.registered_count, e.featured, e.status,
-  c.name AS club, v.id AS venue_id, v.name AS venue, v.map_node, v.occupancy, v.capacity AS venue_capacity, v.admissions_paused, v.accessible FROM events e JOIN venues v ON v.id = e.venue_id LEFT JOIN clubs c ON c.id = e.club_id`;
+  c.name AS club, v.id AS venue_id, v.name AS venue, v.map_node, v.zone, v.occupancy, v.capacity AS venue_capacity, v.admissions_paused, v.accessible FROM events e JOIN venues v ON v.id = e.venue_id LEFT JOIN clubs c ON c.id = e.club_id`;
 
 export const eventRoutes = Router();
 eventRoutes.get('/', h((req) => {
@@ -59,7 +59,7 @@ for (const [path, table] of [['favourite', 'event_favourites'], ['plan', 'itiner
 const walkMinutes = (x: string | null, y: string | null) => (x && y ? route(x, y)?.minutes ?? 5 : 5);
 const toPlan = (e: Row): PlanEvent => ({
   id: e.id, title: e.title, category: e.category, start: +new Date(e.startTime), end: +new Date(e.endTime), venueNode: e.mapNode, featured: e.featured, requiresRegistration: e.requiresRegistration,
-  seatsLeft: e.capacity === null ? null : e.capacity - e.registeredCount, popularity: e.popularity, venueLoadPct: (e.occupancy / e.venueCapacity) * 100,
+  seatsLeft: e.capacity === null ? null : e.capacity - e.registeredCount, popularity: e.popularity, venueLoadPct: e.zone ? (e.occupancy / e.venueCapacity) * 100 : 50 /* not counted, so neither busy nor quiet */,
 });
 eventRoutes.get('/itinerary', allow('attendee'), h(async (req) => {
   const a = me(req);

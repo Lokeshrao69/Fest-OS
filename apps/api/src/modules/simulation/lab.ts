@@ -76,10 +76,10 @@ const EXPERIMENTS: Record<string, (w: World, base: string, n: number) => Promise
       fact('Approvals returned', 1, rs.filter((r) => r.status === 200).length), fact('Approved in the database', 1, (await db.one(`SELECT count(*) AS n FROM bookings WHERE id=ANY($1) AND status='approved'`, [ids]))!.n), fact('Losers still pending', n - 1, (await db.one(`SELECT count(*) AS n FROM bookings WHERE id=ANY($1) AND status='pending'`, [ids]))!.n)] };
   },
   async duplicate_checkin(w, base, n) {
-    const p = await attendee(w); const send = await client(base, w.guard); const body = { credential: passCredential(p.passId!, 1), checkpointId: w.checkpoints['gaming-arena'] };
+    const p = await attendee(w); const send = await client(base, w.guard); const body = { credential: passCredential(p.passId!, 1), checkpointId: w.checkpoints['library-lawns'] };
     const rs = await Promise.all(Array.from({ length: n }, () => send('/check-ins', body)));
     return { title: `One pass scanned ${n} times at once`, shots: rs.map((r, i) => shot(`Scanner ${i + 1}`, r)), facts: [
-      fact('Admissions approved', 1, rs.filter((r) => r.body.data?.result === 'approved').length), fact('Active admissions stored', 1, (await db.one('SELECT count(*) AS n FROM admissions WHERE pass_id=$1 AND exited_at IS NULL', [p.passId]))!.n), fact('Venue occupancy', 1, (await db.one('SELECT occupancy FROM venues WHERE id=$1', [w.venues['gaming-arena']]))!.occupancy)] };
+      fact('Admissions approved', 1, rs.filter((r) => r.body.data?.result === 'approved').length), fact('Active admissions stored', 1, (await db.one('SELECT count(*) AS n FROM admissions WHERE pass_id=$1 AND exited_at IS NULL', [p.passId]))!.n), fact('Venue occupancy', 1, (await db.one('SELECT occupancy FROM venues WHERE id=$1', [w.venues['library-lawns']]))!.occupancy)] };
   },
   async token_abuse(w, base) {
     const p = await attendee(w); await topup(p, 100_000); const send = await client(base, w.stalls[1].actor); const thief = await client(base, w.stalls[0].actor);

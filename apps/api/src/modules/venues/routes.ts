@@ -31,14 +31,13 @@ venueRoutes.get('/:id/availability', h(async (req) => {
     FROM venue_holds vh JOIN venues v ON v.id = vh.venue_id WHERE v.id = $1 AND v.festival_id = $2 AND vh.period && tstzrange($3, $4) ORDER BY vh.period`, [idParam(req), a.festivalId, r.from, r.to]);
 }));
 
-const save = (p: z.output<typeof venueSchema>) => [p.name, p.description, p.location, p.area, p.category, p.zone, p.capacity, p.hasProjector, p.hasAudio, p.hasMics, p.hasStage, p.accessible, p.accessibilityNotes, p.isIndoor, p.status, p.setupMinutes, p.cleanupMinutes];
+const save = (p: z.output<typeof venueSchema>) => [p.name, p.description, p.location, p.area, p.category, p.capacity, p.hasProjector, p.hasAudio, p.hasMics, p.hasStage, p.accessible, p.accessibilityNotes, p.isIndoor, p.status, p.setupMinutes, p.cleanupMinutes];
 venueRoutes.post('/', allow('admin'), h((req) => {
   const a = me(req); const p = parse(venueSchema, req.body);
   return withTx(async (tx) => {
     const slug = `${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${Date.now().toString(36)}`;
-    const v = await tx.one(`INSERT INTO venues (festival_id, slug, name, description, location, area, category, zone, capacity, has_projector, has_audio, has_mics, has_stage, accessible, accessibility_notes, is_indoor, status, setup_minutes, cleanup_minutes)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING id`, [a.festivalId, slug, ...save(p)]);
-    await tx.q('INSERT INTO checkpoints (festival_id, venue_id, name) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [a.festivalId, v!.id, `${p.name} door`]);
+    const v = await tx.one(`INSERT INTO venues (festival_id, slug, name, description, location, area, category, capacity, has_projector, has_audio, has_mics, has_stage, accessible, accessibility_notes, is_indoor, status, setup_minutes, cleanup_minutes)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`, [a.festivalId, slug, ...save(p)]);
     await audit(tx, a, 'venue.create', 'venue', v!.id, { name: p.name });
     tx.afterCommit(() => emit(rooms.everyone(a.festivalId), 'venues'));
     return v;
@@ -48,7 +47,7 @@ venueRoutes.put('/:id', allow('admin'), h((req) => {
   const a = me(req); const id = idParam(req); const p = parse(venueSchema, req.body);
   return withTx(async (tx) => {
     try {
-      const v = await tx.one(`UPDATE venues SET name=$3, description=$4, location=$5, area=$6, category=$7, zone=$8, capacity=$9, has_projector=$10, has_audio=$11, has_mics=$12, has_stage=$13, accessible=$14, accessibility_notes=$15, is_indoor=$16, status=$17, setup_minutes=$18, cleanup_minutes=$19
+      const v = await tx.one(`UPDATE venues SET name=$3, description=$4, location=$5, area=$6, category=$7, capacity=$8, has_projector=$9, has_audio=$10, has_mics=$11, has_stage=$12, accessible=$13, accessibility_notes=$14, is_indoor=$15, status=$16, setup_minutes=$17, cleanup_minutes=$18
         WHERE id=$1 AND festival_id=$2 RETURNING id`, [id, a.festivalId, ...save(p)]);
       if (!v) throw notFound('Venue');
       await audit(tx, a, 'venue.update', 'venue', id, { capacity: p.capacity, status: p.status });

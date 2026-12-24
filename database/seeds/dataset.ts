@@ -1,25 +1,29 @@
-import { PASS_ZONES, type Interest, type Role } from '@festos/shared';
+import { PASS_ZONES, ZONE_LABEL, type Interest, type Role } from '@festos/shared';
 import type { Db } from '../../apps/api/src/database/pool.ts';
 import { createUser } from '../../apps/api/src/modules/users/service.ts';
 import { randomToken, sha256, shortCode } from '../../apps/api/src/security/tokens.ts';
 import { FIRST, LAST, rng } from './names.ts';
 
 export const VENUES = [
-  ['main-auditorium', 'Main Auditorium', 'Flagship hall with raked seating, full lighting rig and green rooms.', 'Beside the academic block', 'north', 'auditorium', 'general', 1000, 'pamsx', true, 30, 30],
-  ['library-lawns', 'Library Lawns', 'The main festival stage, on the grass between the library and A-Block.', 'Between the library and A-Block', 'north', 'open_air', 'general', 1200, 'amsx', false, 45, 30],
-  ['open-air-theatre', 'Amphitheatre', 'Small open-air amphitheatre for intimate shows.', 'South of the auditorium', 'north', 'open_air', 'general', 200, 'amsx', false, 45, 30],
-  ['exhibition-hall', 'Exhibition Hall', 'Daylit gallery space with movable walls.', 'Academic block, auditorium side', 'north', 'exhibition', 'general', 250, 'pax', true, 30, 30],
-  ['lecture-hall-101', 'F102', 'Tiered lecture hall with dual projection.', 'Academic block, F wing', 'north', 'lecture', 'general', 300, 'pamx', true, 10, 10],
-  ['seminar-hall-a', 'Seminar Hall', 'Flat-floor hall with a small platform.', 'Upstairs in the auditorium building', 'north', 'seminar', 'general', 200, 'pams', true, 15, 15],
-  ['seminar-hall-b', 'G101', 'Tutorial room, reached by a short flight of steps.', 'Academic block, G wing', 'north', 'seminar', 'general', 60, 'pam', true, 15, 15],
-  ['workshop-lab', 'Central Workshop', 'Benches, power at every seat and a projector.', 'West side, south of the auditorium', 'central', 'lab', 'workshop', 60, 'pax', true, 15, 15],
-  ['gaming-arena', 'Gaming Arena', 'LAN stations, spectator stand and caster desk.', 'Academic block, F wing', 'north', 'arena', 'general', 120, 'pamx', true, 30, 15],
-  ['sports-ground', 'Sports Ground', 'Floodlit field with boundary seating.', 'Beside the Student Activity Centre', 'south', 'sports', 'general', 1500, 'amx', false, 30, 30],
-  ['food-court', 'Mess 1 Food Court', 'Shaded seating between the stalls, with a busker corner.', 'Outside Mess 1', 'south', 'food', 'general', 300, 'ax', false, 15, 15],
+  ['main-auditorium', 'Main Auditorium', 'Flagship hall with raked seating, full lighting rig and green rooms.', 'Beside the academic block', 'north', 'auditorium', 'auditorium', 1000, 'pamsx', true, 30, 30],
+  ['library-lawns', 'Library Lawns', 'The main festival stage, on the grass between the library and A-Block.', 'Between the library and A-Block', 'north', 'open_air', 'lawns', 1200, 'amsx', false, 45, 30],
+  ['open-air-theatre', 'Amphitheatre', 'Small open-air amphitheatre for intimate shows.', 'South of the auditorium', 'north', 'open_air', null, 200, 'amsx', false, 45, 30],
+  ['exhibition-hall', 'Exhibition Hall', 'Daylit gallery space with movable walls.', 'Academic block, auditorium side', 'north', 'exhibition', null, 250, 'pax', true, 30, 30],
+  ['lecture-hall-101', 'F102', 'Tiered lecture hall with dual projection.', 'Academic block, F wing', 'north', 'lecture', null, 300, 'pamx', true, 10, 10],
+  ['seminar-hall-a', 'Seminar Hall', 'Flat-floor hall with a small platform.', 'Upstairs in the auditorium building', 'north', 'seminar', null, 200, 'pams', true, 15, 15],
+  ['seminar-hall-b', 'G101', 'Tutorial room, reached by a short flight of steps.', 'Academic block, G wing', 'north', 'seminar', null, 60, 'pam', true, 15, 15],
+  ['workshop-lab', 'Central Workshop', 'Benches, power at every seat and a projector.', 'West side, south of the auditorium', 'central', 'lab', null, 60, 'pax', true, 15, 15],
+  ['gaming-arena', 'Gaming Arena', 'LAN stations, spectator stand and caster desk.', 'Academic block, F wing', 'north', 'arena', null, 120, 'pamx', true, 30, 15],
+  ['sports-ground', 'Sports Ground', 'Floodlit field with boundary seating.', 'Beside the Student Activity Centre', 'south', 'sports', null, 1500, 'amx', false, 30, 30],
+  ['food-court', 'Mess 1 Food Court', 'Shaded seating between the stalls, with a busker corner.', 'Outside Mess 1', 'south', 'food', null, 300, 'ax', false, 15, 15],
   ['backstage', 'Artist Backstage', 'Green rooms and artist holding area. Backstage passes only.', 'Behind Main Auditorium', 'north', 'auditorium', 'backstage', 60, 'ax', true, 0, 0],
-  ['campus', 'Campus', 'Whole-campus admission through the entry gates.', 'North Gate, near the Hindu Temple, and East Gate', 'north', 'gate', 'general', 6000, 'x', false, 0, 0],
+  ['pit', 'Pit', 'Standing area right in front of the main stage. Pit access only.', 'Library Lawns, front of stage', 'north', 'open_air', 'pit', 100, 'x', false, 0, 0],
+  ['campus', 'Campus', 'Whole-campus admission through the Main Gate.', 'Main Gate, near the Hindu Temple', 'north', 'gate', 'campus', 6000, 'x', false, 0, 0],
 ] as const;
-/** Ordinary classrooms: bookable, but left off the map. G101 and F102 are above because the map shows them. */
+export const bookable = (slug: string) => !['campus', 'backstage', 'pit'].includes(slug);
+/** Backstage and the pit are parts of a drawn venue, so they have no shape of their own. */
+export const mapNode = (slug: string) => slug === 'campus' ? 'main-gate' : bookable(slug) ? slug : null;
+/** Ordinary classrooms: bookable, but left off the map and never scanned. G101 and F102 are above because the map shows them. */
 const run = (wing: string, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `${wing}${from + i}`);
 export const ROOMS = [
   ...run('F', 103, 105).map((name) => ({ name, category: 'lecture' as const, capacity: 300 })),
@@ -27,9 +31,8 @@ export const ROOMS = [
 ].map((r) => ({ ...r, slug: r.name.toLowerCase(), description: r.category === 'lecture' ? 'Lecture hall.' : 'Tutorial room.', location: `Academic block, ${r.name[0]} wing, ${r.name[1] === '1' ? 'ground' : 'upper'} floor` }));
 export async function addRooms(d: Db, festivalId: string) {
   for (const r of ROOMS) {
-    const v = (await d.one(`INSERT INTO venues (festival_id, slug, name, description, location, area, category, capacity, has_projector, has_audio, has_mics, accessible, accessibility_notes, setup_minutes, cleanup_minutes)
-      VALUES ($1,$2,$3,$4,$5,'north',$6,$7,true,$8,$8,false,'Step-free access has not been confirmed',10,10) RETURNING id`, [festivalId, r.slug, r.name, r.description, r.location, r.category, r.capacity, r.category === 'lecture']))!;
-    await d.q('INSERT INTO checkpoints (festival_id, venue_id, name) VALUES ($1,$2,$3)', [festivalId, v.id, `${r.name} door`]);
+    await d.q(`INSERT INTO venues (festival_id, slug, name, description, location, area, category, capacity, has_projector, has_audio, has_mics, accessible, accessibility_notes, setup_minutes, cleanup_minutes)
+      VALUES ($1,$2,$3,$4,$5,'north',$6,$7,true,$8,$8,false,'Step-free access has not been confirmed',10,10)`, [festivalId, r.slug, r.name, r.description, r.location, r.category, r.capacity, r.category === 'lecture']);
   }
 }
 export const accessNote = (slug: string, facilities: string) => slug === 'seminar-hall-a' ? 'Upstairs. Lift access has not been confirmed, so ask the organisers first' : facilities.includes('x') ? 'Step-free entrance and accessible toilet nearby' : 'Four steps at the entrance, no ramp';
@@ -84,8 +87,8 @@ export async function seedAura(d: Db, o: SeedOptions) {
   const venue: Record<string, string> = {}; const checkpoint: Record<string, string> = {};
   for (const [slug, name, desc, loc, area, cat, zone, cap, f, indoor, su, cl] of VENUES) {
     venue[slug] = (await d.one(`INSERT INTO venues (festival_id, slug, name, description, location, area, category, zone, capacity, has_projector, has_audio, has_mics, has_stage, accessible, accessibility_notes, is_indoor, bookable, setup_minutes, cleanup_minutes, map_node) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING id`,
-      [fest, slug, name, desc, loc, area, cat, zone, cap, f.includes('p'), f.includes('a'), f.includes('m'), f.includes('s'), f.includes('x'), accessNote(slug, f), indoor, !['campus', 'backstage'].includes(slug), su, cl, slug === 'campus' ? 'gate-north' : slug === 'backstage' ? null : slug]))!.id;
-    for (const cp of slug === 'campus' ? ['North Gate', 'East Gate'] : [`${name} door`]) checkpoint[cp] = (await d.one('INSERT INTO checkpoints (festival_id, venue_id, name) VALUES ($1,$2,$3) RETURNING id', [fest, venue[slug], cp]))!.id;
+      [fest, slug, name, desc, loc, area, cat, zone, cap, f.includes('p'), f.includes('a'), f.includes('m'), f.includes('s'), f.includes('x'), accessNote(slug, f), indoor, bookable(slug), su, cl, mapNode(slug)]))!.id;
+    if (zone) checkpoint[slug] = (await d.one('INSERT INTO checkpoints (festival_id, venue_id, name) VALUES ($1,$2,$3) RETURNING id', [fest, venue[slug], ZONE_LABEL[zone]]))!.id;
   }
   await addRooms(d, fest);
   const club: Record<string, string> = {};
@@ -108,7 +111,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
   const kabir = await mk('kabir', 'Kabir Malhotra', 'attendee', { interests: ['Gaming', 'Comedy'] });
   const guard = await mk('security', 'Joseph Kurien', 'security');
   const artist = await mk('guest', 'Mira Solano', 'guest');
-  for (const cp of ['North Gate', 'East Gate', 'Main Auditorium door', 'Gaming Arena door', 'Library Lawns door', 'Amphitheatre door']) await d.q('INSERT INTO checkpoint_assignments VALUES ($1,$2)', [checkpoint[cp], guard.id]);
+  for (const id of Object.values(checkpoint)) await d.q('INSERT INTO checkpoint_assignments VALUES ($1,$2)', [id, guard.id]);
 
   // ── Programme: every event sits inside an approved booking, so the calendar and schedule agree.
   const eventIds: { id: string; start: Date; end: Date; venue: string; cap: number | null; cat: string; title: string }[] = [];
@@ -200,23 +203,25 @@ export async function seedAura(d: Db, o: SeedOptions) {
   }
 
   // ── Admissions. Scan rows, admission rows and occupancy counters are written together.
-  const enter = async (pass: string, slug: string, cp: string, when: Date, out?: Date) => {
+  const enter = async (pass: string, slug: string, when: Date, out?: Date) => {
     await d.q('INSERT INTO admissions (festival_id, pass_id, venue_id, layer, entered_at, exited_at, exit_reason) VALUES ($1,$2,$3,$4,$5,$6,$7)', [fest, pass, venue[slug], slug === 'campus' ? 'campus' : 'venue', when, out ?? null, out ? 'scan' : null]);
-    await d.q(`INSERT INTO scans (festival_id, pass_id, checkpoint_id, venue_id, scanner_id, direction, result, created_at) VALUES ($1,$2,$3,$4,$5,'in','approved',$6)`, [fest, pass, checkpoint[cp], venue[slug], guard.id, when]);
-    if (out) await d.q(`INSERT INTO scans (festival_id, pass_id, checkpoint_id, venue_id, scanner_id, direction, result, created_at) VALUES ($1,$2,$3,$4,$5,'out','exit_recorded',$6)`, [fest, pass, checkpoint[cp], venue[slug], guard.id, out]);
+    await d.q(`INSERT INTO scans (festival_id, pass_id, checkpoint_id, venue_id, scanner_id, direction, result, created_at) VALUES ($1,$2,$3,$4,$5,'in','approved',$6)`, [fest, pass, checkpoint[slug], venue[slug], guard.id, when]);
+    if (out) await d.q(`INSERT INTO scans (festival_id, pass_id, checkpoint_id, venue_id, scanner_id, direction, result, created_at) VALUES ($1,$2,$3,$4,$5,'out','exit_recorded',$6)`, [fest, pass, checkpoint[slug], venue[slug], guard.id, out]);
   };
-  const on: string[] = []; const gate = () => (r.chance(0.65) ? 'North Gate' : 'East Gate');
+  const on: string[] = [];
   for (const p of people.slice(1)) {
-    if (span > 900 && r.chance(0.4)) { const w = daytime(() => plus(now, -r.int(900, Math.floor(span)))); await enter(p.pass, 'campus', gate(), w, plus(w, r.int(90, 400))); }
-    if (r.chance(0.85)) { await enter(p.pass, 'campus', gate(), daytime(() => plus(now, -Math.ceil(Math.pow(r.next(), 1.3) * 420) - 3))); on.push(p.pass); }
+    if (span > 900 && r.chance(0.4)) { const w = daytime(() => plus(now, -r.int(900, Math.floor(span)))); await enter(p.pass, 'campus', w, plus(w, r.int(90, 400))); }
+    if (r.chance(0.85)) { await enter(p.pass, 'campus', daytime(() => plus(now, -Math.ceil(Math.pow(r.next(), 1.3) * 420) - 3))); on.push(p.pass); }
   }
   let k = 0;
-  for (const [slug, share] of [['workshop-lab', 0.93], ['gaming-arena', 0.8], ['exhibition-hall', 0.1], ['food-court', 0.07], ['main-auditorium', 0.03]] as const) {
-    const v = VENUES.find((x) => x[0] === slug)!;
-    for (let n = Math.floor(v[7] * share); n > 0 && k < on.length - 5; n--) await enter(on[k++], slug, `${v[1]} door`, plus(now, -r.int(2, 110)));
+  for (const [slug, count] of [['pit', 82], ['library-lawns', 58], ['main-auditorium', 34]] as const) {
+    for (let n = count; n > 0 && k < on.length - 5; n--) {
+      if (slug === 'pit') await d.q(`UPDATE passes SET zones = zones || '{pit}' WHERE id=$1`, [on[k]]); // Pit places are given person by person.
+      await enter(on[k++], slug, plus(now, -r.int(2, 110)));
+    }
   }
   // The large dataset also fills the headline venue.
-  for (let n = Math.min(Math.floor(1000 * 0.7), Math.floor((on.length - k) * 0.6)); o.attendees > 800 && n > 0; n--) await enter(on[k++], 'main-auditorium', 'Main Auditorium door', plus(now, -r.int(2, 40)));
+  for (let n = Math.min(Math.floor(1000 * 0.7), Math.floor((on.length - k) * 0.6)); o.attendees > 800 && n > 0; n--) await enter(on[k++], 'main-auditorium', plus(now, -r.int(2, 40)));
 
   // ── Guests
   const ev = (t: string) => eventIds.find((e) => e.title === t)!;
@@ -232,9 +237,9 @@ export async function seedAura(d: Db, o: SeedOptions) {
   };
   await guest('Mira Solano', 'performer', 'DJ Meridian: Closing Set', 'accepted', { user: artist.id, club: 'resonance', notes: 'Fee settled outside FestOS.' });
   const ila = await guest('Dr. Ila Marchetti-Rao', 'speaker', 'How Search Engines Forget', 'accepted', { club: 'binary' });
-  if (ila) await enter(ila, 'campus', 'North Gate', plus(now, -55));
+  if (ila) await enter(ila, 'campus', plus(now, -55));
   const tess = await guest('Tess Okonkwo-Lind', 'performer', 'The Paper Lanterns, Live', 'accepted', { club: 'resonance' });
-  if (tess) await enter(tess, 'campus', 'East Gate', plus(now, -140));
+  if (tess) { await enter(tess, 'campus', plus(now, -140)); await enter(tess, 'backstage', plus(now, -120)); }
   await guest('Noor Halden', 'speaker', 'Drawing the City', 'accepted');
   await guest('Ravi Quill', 'performer', 'Open Mic: No Attendance', 'invited');
   await guest('Hon. Asha Verghese-Dunn', 'vip', 'Prize Night', 'invited');
@@ -245,7 +250,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
   // ── Operations
   await d.q(`INSERT INTO incidents (festival_id, category, severity, venue_id, location, description, reporter_id, status, created_at) VALUES
     ($1,'technical','medium',$2,'Central Workshop, row 3','Two power strips tripped. Benches 9 to 12 have no power.',$4,'open',$5), ($1,'crowd','high',$3,'Gaming Arena entrance','Queue is blocking the corridor to the fire door.',$4,'in_progress',$6)`, [fest, venue['workshop-lab'], venue['gaming-arena'], guard.id, plus(now, -18), plus(now, -42)]);
-  await d.q(`INSERT INTO incidents (festival_id, category, severity, location, description, reporter_id, status, resolution, created_at, resolved_at) VALUES ($1,'lost_found','low','Help desk, north gate','Blue backpack handed in.',$2,'resolved','Returned to its owner after ID check.',$3,$4)`, [fest, guard.id, plus(now, -300), plus(now, -240)]);
+  await d.q(`INSERT INTO incidents (festival_id, category, severity, location, description, reporter_id, status, resolution, created_at, resolved_at) VALUES ($1,'lost_found','low','Help desk, Main Gate','Blue backpack handed in.',$2,'resolved','Returned to its owner after ID check.',$3,$4)`, [fest, guard.id, plus(now, -300), plus(now, -240)]);
   await d.q(`INSERT INTO announcements (festival_id, title, body, category, audience, recipients, created_by, created_at) VALUES ($1,'Welcome to AURA','Gates open at 09:00. Water points are beside every help desk.','general','everyone',$2,$3,$4), ($1,'Gaming Arena is busy','Expect a wait at the door. The finals are also on the food court screen.','capacity','attendee',$2,$3,$5)`, [fest, o.attendees + 2, admin.id, plus(now, -900), plus(now, -30)]);
   await d.q(`INSERT INTO notifications (festival_id, user_id, kind, title, body, created_at) SELECT $1::uuid, u, 'announcement:general', 'Welcome to AURA', 'Gates open at 09:00. Water points are beside every help desk.', $3::timestamptz FROM unnest($2::uuid[]) u UNION ALL SELECT $1::uuid, u, 'announcement:capacity', 'Gaming Arena is busy', 'Expect a wait at the door. The finals are also on the food court screen.', $4::timestamptz FROM unnest($5::uuid[]) u`, [fest, [aanya.id, kabir.id, music.id, tech.id, rolls.id, guard.id, artist.id], plus(now, -900), plus(now, -30), [aanya.id, kabir.id]]);
   await d.q(`INSERT INTO notifications (festival_id, user_id, kind, title, body, link) VALUES ($1,$2,'booking','3 booking requests are waiting','Two of them want the Main Auditorium at the same time.','/admin/bookings'), ($1,$2,'incident','high incident','Queue is blocking the corridor to the fire door.','/admin/incidents')`, [fest, admin.id]);
