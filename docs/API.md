@@ -86,7 +86,8 @@ Base path `/api/v1`. JSON in and out.
 | `GET /guests/me`, `POST /guests/me/accept`, `/decline` | Guest |
 | `GET`, `POST /guests`; `PUT /guests/:id`; `POST /guests/:id/invitations`, `/cancel` | Club (own), admin |
 | `GET /passes/me` | Signed in |
-| `GET /passes`, `POST /passes/:id/revoke`, `/regenerate` | Admin |
+| `GET /passes` (filters: `search`, `type`, `where`), `POST /passes/:id/revoke`, `/regenerate` | Admin |
+| `GET /passes/tracker`, `GET /passes/:id/scans`, `PUT /passes/:id/access` | Admin |
 | `POST /check-ins`, `/check-outs`; `GET /checkpoints`, `/scans` | Security (assigned checkpoints), admin |
 
 A refused scan is a normal answer: `200` with `{ ok: false, result, message }`.

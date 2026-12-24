@@ -17,7 +17,9 @@
 - **Pass QR codes are static** until revoked or regenerated. A screenshot works for whoever arrives first.
 - **Queue times need help from stalls.** Without a recent headcount from the stall and enough recent orders, the app says it does not have enough data.
 - **Suggestions are rules, not machine learning.** Each venue and event suggestion states its reasons.
-- **The campus map is a schematic** of BITS Pilani Hyderabad, not a survey. The academic side is enlarged, positions inside the academic block, the East Gate, help desks and emergency exits are placeholders to confirm, and lift access to the upstairs Seminar Hall is unconfirmed, and walking times are approximate. There is no indoor positioning, and a new festival's venues do not appear on it until map positions are assigned in the database.
+- **People are tracked by scans only.** The Fest page shows where someone was last scanned among five fixed entry points: Main Gate, Auditorium, Library Lawns, Artist Backstage and Pit. Someone who leaves without scanning out still shows as inside until their next scan. Other venues have no scanner and therefore no head count.
+- **The pit and backstage count separately.** Entering the pit moves a person out of the Library Lawns count, and they are scanned at the lawns again on the way back. The entry points cannot be renamed or added to in the app, and the pit's capacity of 100 is a placeholder.
+- **The campus map is a schematic** of BITS Pilani Hyderabad, not a survey. The academic side is enlarged, positions inside the academic block, help desks and emergency exits are placeholders to confirm, and lift access to the upstairs Seminar Hall is unconfirmed, and walking times are approximate. There is no indoor positioning, and a new festival's venues do not appear on it until map positions are assigned in the database.
 - **One festival per deployment.** The schema allows more; the public pages show one.
 
 ## Technical

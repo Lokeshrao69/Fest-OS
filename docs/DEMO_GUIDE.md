@@ -40,7 +40,7 @@ The same stories are in the app under **Demo guide** at `/admin/demo`, with link
 
 1. Nandini: **Guests → Add guest**, create an invitation, open it as the guest, accept.
 2. The pass appears. Copy its code.
-3. **Scanner → North Gate**, submit the code. Approved. Submit again: already inside.
+3. **Scanner → Main Gate**, submit the code. Approved. Submit again: already inside. Then open **Fest**, find the person, tick **Pit** and save: the same code now opens the pit.
 4. The command centre shows the arrival.
 
 ## 4. Crowd and capacity
