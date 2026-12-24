@@ -32,7 +32,7 @@ export const scan = (a: Actor, input: { credential: string; checkpointId: string
       if (pass.expired) return { result: 'expired' };
       if (pass.early) return { result: 'not_yet_valid' };
       if (!pass.zones.includes(cp.zone)) return { result: 'wrong_zone' };
-      if (current?.venueId === cp.venueId) return { result: 'already_inside', since: current.enteredAt };
+      if (current && current.venueId === cp.venueId) return { result: 'already_inside', since: current.enteredAt };
     } else if (!current || current.venueId !== cp.venueId) return { result: 'not_inside' }; // Leaving is always allowed, even on a revoked pass.
     const leaving = direction === 'in' ? (current ? [current] : []) : layer === 'campus' ? inside : current ? [current] : [];
     const venues = await tx.q('SELECT id, occupancy, capacity, admissions_paused, status FROM venues WHERE id = ANY($1) ORDER BY id FOR UPDATE', [[cp.venueId, ...leaving.map((l) => l.venueId)]]);

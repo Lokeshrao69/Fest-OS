@@ -43,7 +43,7 @@ vendorRoutes.get('/me/analytics', h(async (req) => {
   const a = me(req); const v = stallOf(a);
   const [totals, byHour, topItems, byDay] = await Promise.all([
     db.one(`SELECT count(*) AS orders, coalesce(sum(amount_paise),0) AS gross_paise, coalesce(sum(refunded_paise),0) AS refunded_paise, count(DISTINCT payer_id) AS customers,
-        coalesce(sum(amount_paise) FILTER (WHERE (created_at AT TIME ZONE f.timezone)::date = (now() AT TIME ZONE f.timezone)::date),0) AS today_paise FROM payments p JOIN festivals f ON f.id = p.festival_id WHERE vendor_id=$1`, [v]),
+        coalesce(sum(amount_paise) FILTER (WHERE (p.created_at AT TIME ZONE f.timezone)::date = (now() AT TIME ZONE f.timezone)::date),0) AS today_paise FROM payments p JOIN festivals f ON f.id = p.festival_id WHERE vendor_id=$1`, [v]),
     db.q(`SELECT extract(hour FROM p.created_at AT TIME ZONE f.timezone)::int AS hour, count(*) AS orders, sum(amount_paise) AS paise FROM payments p JOIN festivals f ON f.id = p.festival_id WHERE vendor_id=$1 GROUP BY 1 ORDER BY 1`, [v]),
     db.q(`SELECT i.name, sum(i.quantity) AS sold, sum(i.quantity * i.unit_price_paise) AS paise FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.vendor_id=$1 AND o.status='paid' GROUP BY i.name ORDER BY paise DESC LIMIT 8`, [v]),
     db.q(`SELECT to_char(p.created_at AT TIME ZONE f.timezone, 'YYYY-MM-DD') AS day, sum(amount_paise) AS paise, sum(refunded_paise) AS refunded, count(*) AS orders FROM payments p JOIN festivals f ON f.id = p.festival_id WHERE vendor_id=$1 GROUP BY 1 ORDER BY 1`, [v]),
