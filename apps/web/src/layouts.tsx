@@ -37,7 +37,8 @@ const NAV: Partial<Record<Role, { label?: string; items: Nav }[]>> = {
   security: [{ items: [['', 'Scan', ScanLine], ['recent', 'Recent scans', History], ['occupancy', 'Occupancy', Gauge], ['incidents', 'Incidents', Siren]] }],
   admin: [
     { label: 'Live', items: [['', 'Command centre', Gauge], ['map', 'Campus map', Map], ['incidents', 'Incidents', Siren], ['announcements', 'Announcements', Megaphone]] },
-    { label: 'Programme', items: [['bookings', 'Booking requests', ClipboardList], ['calendar', 'Calendar', CalendarRange], ['venues', 'Venues', Landmark], ['guests', 'Guests', Users], ['passes', 'Passes', BadgeCheck], ['scanner', 'Scanner', ScanLine]] },
+    { label: 'Fest', items: [['fest', 'Fest', BadgeCheck], ['scanner', 'Scanner', ScanLine], ['guests', 'Guests', Users]] },
+    { label: 'Programme', items: [['bookings', 'Booking requests', ClipboardList], ['calendar', 'Calendar', CalendarRange], ['venues', 'Venues', Landmark]] },
     { label: 'Money', items: [['finance', 'Finance', WalletCards], ['vendors', 'Stalls', Store]] },
     { label: 'Control', items: [['users', 'People and roles', UserRound], ['security', 'Security', ShieldCheck], ['audit', 'Audit log', BookOpenCheck], ['settings', 'Settings', Settings]] },
     { label: 'Demonstration', items: [['festpulse', 'FestPulse', Activity], ['demo', 'Demo guide', FlaskConical]] },

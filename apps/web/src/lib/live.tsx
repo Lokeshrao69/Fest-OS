@@ -7,9 +7,9 @@ import { useSession } from './session';
 
 /** Which cached queries each server hint makes out of date. The socket never carries the data itself. */
 const TOPICS: Record<string, string[]> = {
-  bookings: ['bookings', 'booking', 'schedule', 'overview', 'analytics'], venues: ['venues', 'overview', 'map', 'events', 'checkpoints'], events: ['events', 'itinerary', 'overview'], wallet: ['wallet'],
+  bookings: ['bookings', 'booking', 'schedule', 'overview', 'analytics'], venues: ['tracker', 'venues', 'overview', 'map', 'events', 'checkpoints'], events: ['events', 'itinerary', 'overview'], wallet: ['wallet'],
   payments: ['wallet', 'payreq', 'orders', 'order', 'stall', 'sales'], orders: ['orders', 'order', 'payreq'], overview: ['overview', 'analytics', 'ledger', 'reconciliation', 'vendors'], security: ['security', 'overview'],
-  refunds: ['refunds', 'orders', 'overview', 'stall'], guests: ['guests', 'overview', 'passes'], passes: ['pass', 'passes', 'guest'], scans: ['guests', 'scans', 'checkpoints', 'overview', 'security', 'analytics'], occupancy: ['map', 'venues', 'events', 'checkpoints'],
+  refunds: ['refunds', 'orders', 'overview', 'stall'], guests: ['guests', 'overview', 'passes'], passes: ['pass', 'passes', 'guest', 'tracker'], scans: ['tracker', 'passes', 'guests', 'scans', 'checkpoints', 'overview', 'security', 'analytics'], occupancy: ['map', 'venues', 'events', 'checkpoints'],
   stalls: ['map', 'stalls', 'stall', 'vendors', 'overview'], notifications: ['notifications', 'announcements'], incidents: ['incidents', 'overview'], checkpoints: ['checkpoints'], festival: ['map'], simulation: ['simulation'],
 };
 export type Link = 'connected' | 'reconnecting' | 'offline';
