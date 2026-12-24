@@ -62,7 +62,7 @@ export function Load<D>({ q, children, rows, skeleton }: { q: UseQueryResult<D>;
   return null;
 }
 export function Tabs({ tabs, value, onChange }: { tabs: { id: string; label: string; count?: number }[]; value: string; onChange: (v: string) => void }) {
-  return <T.Root value={value} onValueChange={onChange}><T.List className="mb-4 flex gap-1 overflow-x-auto border-b border-line">{tabs.map((t) => <T.Trigger key={t.id} value={t.id} className="-mb-px h-11 border-b-2 border-transparent px-3 font-medium whitespace-nowrap text-ink-2 hover:text-ink data-[state=active]:border-accent data-[state=active]:text-ink">{t.label}{!!t.count && <span className="num ml-1.5 rounded bg-sunken px-1.5 text-[13px]">{t.count}</span>}</T.Trigger>)}</T.List></T.Root>;
+  return <T.Root value={value} onValueChange={onChange}><T.List className="mb-4 flex gap-1 overflow-x-auto border-b border-line">{tabs.map((t) => <T.Trigger key={t.id} value={t.id} aria-controls={undefined} className="-mb-px h-11 border-b-2 border-transparent px-3 font-medium whitespace-nowrap text-ink-2 hover:text-ink data-[state=active]:border-accent data-[state=active]:text-ink">{t.label}{!!t.count && <span className="num ml-1.5 rounded bg-sunken px-1.5 text-[13px]">{t.count}</span>}</T.Trigger>)}</T.List></T.Root>;
 }
 /** Scrolls inside its own container on small screens, so the page never does. */
 export function Table({ head, children, label }: { head: (string | [string, 'right'])[]; children: ReactNode; label: string }) {

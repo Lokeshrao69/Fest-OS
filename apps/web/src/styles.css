@@ -16,7 +16,7 @@
   --paper: #0e1023; --surface: #171a33; --sunken: #0a0c1b; --line: #2a2e50; --line-strong: #4a4f7a;
   --ink: #f4f0e6; --ink-2: #c0c1d6; --ink-3: #9a9cb8;
   --accent: #a79eff; --accent-fill: #5a4bff; --accent-hover: #6d60ff; --accent-soft: #262455; --on-accent: #ffffff;
-  --good: #46d3bd; --good-fill: #14877a; --good-soft: #103b3b; --warn: #f6c65b; --warn-fill: #e9a81c; --warn-soft: #3e3216; --bad: #ff9a92; --bad-fill: #cf3a40; --bad-soft: #45202b;
+  --good: #46d3bd; --good-fill: #0f7468; --good-soft: #103b3b; --warn: #f6c65b; --warn-fill: #e9a81c; --warn-soft: #3e3216; --bad: #ff9a92; --bad-fill: #cf3a40; --bad-soft: #45202b;
   --series-1: #7d70ff; --series-2: #d0672c; --night: #0a0c1b;
 }
 @theme inline {
