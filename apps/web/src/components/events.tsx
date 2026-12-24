@@ -14,8 +14,9 @@ export const useEvents = () => useQuery({ queryKey: ['events'], queryFn: async (
 export const useMap = () => { const { user } = useSession(); const simulated = user?.festival.kind === 'simulation'; return useQuery({ queryKey: ['map', simulated], queryFn: async () => simulated ? { venues: (await api.get<MapVenue[]>('/venues')).filter((v) => v.mapNode), stalls: await api.get<Stall[]>('/vendors/stalls') } : api.get<{ venues: MapVenue[]; stalls: Stall[] }>('/public/map'), refetchInterval: 30_000 }); };
 export const isLive = (e: FestEvent) => e.status === 'scheduled' && +new Date(e.startTime) <= Date.now() && +new Date(e.endTime) > Date.now();
 export const isOver = (e: FestEvent) => +new Date(e.endTime) <= Date.now();
-export function Crowd({ e }: { e: Pick<FestEvent, 'occupancy' | 'venueCapacity' | 'admissionsPaused'> }) {
+export function Crowd({ e }: { e: Pick<FestEvent, 'zone' | 'occupancy' | 'venueCapacity' | 'admissionsPaused'> }) {
   const { user } = useSession(); const l = occupancyLevel(e.occupancy, e.venueCapacity, user?.festival.amberPct ?? 75, user?.festival.redPct ?? 90);
+  if (!e.zone) return null; // Nobody is scanned there, so there is no count to show.
   return e.admissionsPaused ? <Tag tone="bad">Entry paused</Tag> : <Tag tone={{ normal: 'good', amber: 'warn', red: 'bad' }[l]}>{LEVEL_LABEL[l]}, {Math.round((e.occupancy / e.venueCapacity) * 100)}%</Tag>;
 }
 export function useToggle() {
