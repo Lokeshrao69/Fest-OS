@@ -56,5 +56,6 @@ export const incidentSchema = z.object({ category: z.enum(INCIDENT_CATEGORIES), 
 export const incidentUpdateSchema = z.object({ status: z.enum(['open', 'in_progress', 'resolved']).optional(), assignedTo: uuid.nullish(), resolution: text(1000).optional() });
 export const festivalSchema = z.object({ name: text(120, 2), tagline: text(160), startsOn: z.iso.date(), endsOn: z.iso.date(), registrationOpen: z.boolean(), amberPct: z.int().min(1).max(99), redPct: z.int().min(2).max(100), tokenTtlSeconds: z.int().min(5).max(600) })
   .refine((f) => f.endsOn >= f.startsOn, { path: ['endsOn'], message: 'End date is before the start date' }).refine((f) => f.redPct > f.amberPct, { path: ['redPct'], message: 'Must be higher than the amber threshold' });
+export const clubSchema = z.object({ name: text(80, 2), category: text(40) });
 export const userCreateSchema = z.object({ fullName: text(80, 2), email: z.email().max(160), password: passwordSchema, role: z.enum(ROLES), clubId: uuid.nullish(), vendorId: uuid.nullish() });
 export const simulationSchema = z.object({ scenario: z.enum(SCENARIOS.map((s) => s.id) as [string, ...string[]]), seed: z.int().min(1).max(2_147_483_647), speed: z.int().min(1).max(10), intensity: z.int().min(1).max(5) });

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { festivalSchema, ROLES, userCreateSchema } from '@festos/shared';
+import { clubSchema, festivalSchema, ROLES, userCreateSchema } from '@festos/shared';
 import { db, withTx } from '../../database/pool.ts';
 import { allow, demoOnly, h, idParam, me, pageOf, parse } from '../../middleware/http.ts';
 import { notFound } from '../../utilities/errors.ts';
@@ -99,6 +99,15 @@ adminRoutes.post('/users/:id/role', h((req) => { const p = parse(z.object({ role
 adminRoutes.post('/users/:id/status', h((req) => users.setStatus(me(req), idParam(req), parse(z.object({ status: z.enum(['active', 'suspended']) }), req.body).status)));
 adminRoutes.post('/users/:id/reset-link', h((req) => users.issueReset(me(req), idParam(req))));
 adminRoutes.get('/clubs', h((req) => db.q('SELECT id, name, category FROM clubs WHERE festival_id=$1 ORDER BY name', [me(req).festivalId])));
+adminRoutes.post('/clubs', h((req) => {
+  const a = me(req); const c = parse(clubSchema, req.body);
+  const slug = `${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${Date.now().toString(36)}`;
+  return withTx(async (tx) => {
+    const club = (await tx.one('INSERT INTO clubs (festival_id, slug, name, category) VALUES ($1,$2,$3,$4) RETURNING id, name', [a.festivalId, slug, c.name, c.category || 'General']))!;
+    await audit(tx, a, 'club.create', 'club', club.id, { name: c.name });
+    return club;
+  });
+}, 201));
 adminRoutes.get('/staff', h((req) => db.q(`SELECT u.id, u.full_name, m.role, ARRAY(SELECT x.checkpoint_id FROM checkpoint_assignments x JOIN checkpoints c ON c.id=x.checkpoint_id WHERE x.user_id=u.id AND c.festival_id=$1) AS checkpoint_ids FROM users u JOIN festival_memberships m ON m.user_id=u.id WHERE m.festival_id=$1 AND m.role IN ('admin','security') ORDER BY m.role DESC, u.full_name LIMIT 200`, [me(req).festivalId])));
 adminRoutes.put('/staff/:id/checkpoints', h((req) => {
   const a = me(req); const id = idParam(req); const { checkpointIds } = parse(z.object({ checkpointIds: z.array(z.uuid()).max(50) }), req.body);
