@@ -1,0 +1,21 @@
+{
+  "name": "@festos/api", "version": "1.0.0", "private": true, "type": "module",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/server.ts",
+    "build": "esbuild src/server.ts src/database/migrate.ts ../../database/seeds/seed.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --entry-names=[name] --sourcemap --alias:@festos/shared=../../packages/shared/src/index.ts --external:pg --external:express --external:@node-rs/argon2 --external:socket.io --external:pino --external:helmet --external:zod --external:express-rate-limit --external:compression --external:dotenv"
+  },
+  "dependencies": {
+    "@festos/shared": "*",
+    "@node-rs/argon2": "^2.2.2",
+    "compression": "^1.8.0",
+    "dotenv": "^17.0.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.0.0",
+    "helmet": "^8.1.0",
+    "pg": "^8.23.1",
+    "pino": "^10.0.0",
+    "socket.io": "^4.8.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": { "@types/compression": "^1.8.0", "@types/express": "^5.0.0", "@types/pg": "^8.15.0", "esbuild": "^0.27.0" }
+}
