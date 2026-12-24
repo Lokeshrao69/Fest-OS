@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { eventSchema, findConflicts, route, suggestItinerary, type PlanEvent } from '@festos/shared';
+import { can, eventSchema, findConflicts, route, suggestItinerary, type PlanEvent } from '@festos/shared';
 import { db, withTx, type Row } from '../../database/pool.ts';
 import { allow, h, idParam, me, parse } from '../../middleware/http.ts';
 import { badRequest, conflict, isPg, notFound } from '../../utilities/errors.ts';
@@ -77,14 +77,14 @@ async function checkPlacement(a: Actor, p: z.output<typeof eventSchema>) {
   const v = await db.one('SELECT capacity FROM venues WHERE id = $1 AND festival_id = $2', [p.venueId, a.festivalId]);
   if (!v) throw notFound('Venue');
   if (p.capacity && p.capacity > v.capacity) throw conflict('OVER_CAPACITY', `The venue holds ${v.capacity} people`);
-  if (a.role === 'admin' && !p.bookingId) return null;
+  if (can(a.role, 'programme') && !p.bookingId) return null;
   if (!p.bookingId) throw badRequest('Choose one of your approved bookings');
   const b = await db.one(`SELECT * FROM bookings WHERE id = $1 AND festival_id = $2 AND status = 'approved'`, [p.bookingId, a.festivalId]);
-  if (!b || (a.role !== 'admin' && !a.clubIds.includes(b.clubId))) throw conflict('NO_BOOKING', 'That booking is not approved for your club');
+  if (!b || (!can(a.role, 'programme') && !a.clubIds.includes(b.clubId))) throw conflict('NO_BOOKING', 'That booking is not approved for your club');
   if (b.venueId !== p.venueId || Date.parse(p.startTime) < +new Date(b.startTime) || Date.parse(p.endTime) > +new Date(b.endTime)) throw conflict('OUTSIDE_BOOKING', 'The event must stay within the approved venue and time');
   return b.clubId as string;
 }
-eventRoutes.post('/', allow('club', 'admin'), h(async (req) => {
+eventRoutes.post('/', allow('club', 'programme'), h(async (req) => {
   const a = me(req); const p = parse(eventSchema, req.body); const clubId = await checkPlacement(a, p);
   return withTx(async (tx) => {
     const e = await tx.one(`INSERT INTO events (festival_id, club_id, booking_id, venue_id, title, description, category, performer, start_time, end_time, requires_registration, capacity) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
@@ -94,8 +94,8 @@ eventRoutes.post('/', allow('club', 'admin'), h(async (req) => {
     return e;
   });
 }, 201));
-async function owned(a: Actor, id: string) { const e = await inFestival(a, id); if (a.role !== 'admin' && !a.clubIds.includes(e.clubId)) throw notFound('Event'); return e; }
-eventRoutes.put('/:id', allow('club', 'admin'), h(async (req) => {
+async function owned(a: Actor, id: string) { const e = await inFestival(a, id); if (!can(a.role, 'programme') && !a.clubIds.includes(e.clubId)) throw notFound('Event'); return e; }
+eventRoutes.put('/:id', allow('club', 'programme'), h(async (req) => {
   const a = me(req); const id = idParam(req); const p = parse(eventSchema, req.body); const old = await owned(a, id);
   if (old.status === 'cancelled') throw conflict('INVALID_STATE', 'A cancelled event cannot be edited');
   await checkPlacement(a, p);
@@ -109,7 +109,7 @@ eventRoutes.put('/:id', allow('club', 'admin'), h(async (req) => {
     return { id };
   });
 }));
-eventRoutes.post('/:id/cancel', allow('club', 'admin'), h(async (req) => {
+eventRoutes.post('/:id/cancel', allow('club', 'programme'), h(async (req) => {
   const a = me(req); const id = idParam(req); const e = await owned(a, id);
   return withTx(async (tx) => {
     await tx.q(`UPDATE events SET status='cancelled' WHERE id=$1`, [id]);

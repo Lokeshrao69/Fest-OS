@@ -1,10 +1,10 @@
-import { missingFacilities, recommendVenues, type bookingSchema, type recommendSchema, type rejectSchema, type VenueCandidate, type VenueNeed } from '@festos/shared';
+import { can, missingFacilities, recommendVenues, type bookingSchema, type recommendSchema, type rejectSchema, type VenueCandidate, type VenueNeed } from '@festos/shared';
 import type { z } from 'zod';
 import { db, withTx, type Db, type Row, type Tx } from '../../database/pool.ts';
 import type { Actor } from '../../security/session.ts';
 import { badRequest, conflict, forbidden, isPg, notFound } from '../../utilities/errors.ts';
 import { activity, audit } from '../audit/service.ts';
-import { clubUsers, notify, roleUsers } from '../notifications/service.ts';
+import { clubUsers, notify, usersWith } from '../notifications/service.ts';
 import { emit, rooms } from '../../realtime/io.ts';
 
 type BookingInput = z.output<typeof bookingSchema>;
@@ -29,7 +29,7 @@ const changed = (tx: Tx, a: Pick<Actor, 'festivalId'>, clubId: string) => tx.aft
 /** Locks the row and hides other clubs' bookings behind a 404. */
 async function lock(tx: Tx, a: Actor, id: string): Promise<Row> {
   const b = await tx.one('SELECT * FROM bookings WHERE id = $1 AND festival_id = $2 FOR UPDATE', [id, a.festivalId]);
-  if (!b || (a.role !== 'admin' && !a.clubIds.includes(b.clubId))) throw notFound('Booking');
+  if (!b || (!can(a.role, 'bookings') && !a.clubIds.includes(b.clubId))) throw notFound('Booking');
   return b;
 }
 async function checkVenue(d: Db, a: Pick<Actor, 'festivalId'>, venueId: string, headcount: number) {
@@ -62,7 +62,7 @@ export const createBooking = (a: Actor, input: BookingInput) => withTx(async (tx
 });
 async function announceRequest(tx: Tx, a: Actor, id: string, title: string, venue: string) {
   await activity(tx, a.festivalId, 'booking', `${venue} requested for "${title}"`);
-  await notify(tx, a.festivalId, await roleUsers(tx, a.festivalId, 'admin'), { kind: 'booking', title: 'New booking request', body: `${title} at ${venue}`, link: `/admin/bookings/${id}` });
+  await notify(tx, a.festivalId, await usersWith(tx, a.festivalId, 'bookings'), { kind: 'booking', title: 'New booking request', body: `${title} at ${venue}`, link: `/admin/bookings/${id}` });
 }
 export const updateBooking = (a: Actor, id: string, input: BookingInput) => withTx(async (tx) => {
   const b = await lock(tx, a, id);
@@ -147,17 +147,17 @@ const LIST = `SELECT b.*, v.name AS venue, v.capacity AS venue_capacity, c.name 
   FROM bookings b JOIN venues v ON v.id = b.venue_id JOIN clubs c ON c.id = b.club_id LEFT JOIN venues sv ON sv.id = b.suggested_venue_id`;
 export const listBookings = (a: Actor, f: { status?: string; limit: number; offset: number }) =>
   db.q(`${LIST} WHERE b.festival_id = $1 AND ($2 OR b.club_id = ANY($3)) AND (b.status <> 'draft' OR b.club_id = ANY($3)) AND ($4::text IS NULL OR b.status = $4) ORDER BY (b.status = 'pending') DESC, b.created_at DESC, b.id LIMIT $5 OFFSET $6`,
-    [a.festivalId, a.role === 'admin', a.clubIds, f.status || null, f.limit, f.offset]);
+    [a.festivalId, can(a.role, 'bookings'), a.clubIds, f.status || null, f.limit, f.offset]);
 export async function getBooking(a: Actor, id: string) {
   const b = await db.one(`${LIST} WHERE b.id = $1 AND b.festival_id = $2`, [id, a.festivalId]);
-  if (!b || (a.role !== 'admin' && !a.clubIds.includes(b.clubId))) throw notFound('Booking');
+  if (!b || (!can(a.role, 'bookings') && !a.clubIds.includes(b.clubId))) throw notFound('Booking');
   const v = (await db.one('SELECT * FROM venues WHERE id = $1', [b.venueId]))!;
   const open = ['pending', 'draft', 'rejected'].includes(b.status);
   const conflicts = open ? await db.q(
     `SELECT lower(h.period) AS "from", upper(h.period) AS "until", CASE WHEN h.maintenance_id IS NOT NULL THEN 'Maintenance: ' || m.reason WHEN $4 THEN ob.title || ' (' || oc.name || ')' ELSE 'Reserved' END AS label
      FROM venue_holds h LEFT JOIN venue_maintenance m ON m.id = h.maintenance_id LEFT JOIN bookings ob ON ob.id = h.booking_id LEFT JOIN clubs oc ON oc.id = ob.club_id
-     WHERE h.venue_id = $1 AND h.period && tstzrange($2, $3, '[)')`, [b.venueId, b.blockedFrom, b.blockedUntil, a.role === 'admin']) : [];
-  const competing = a.role === 'admin' && b.status === 'pending' ? await db.q(`SELECT b2.id, b2.title, c.name AS club, b2.start_time, b2.end_time FROM bookings b2 JOIN clubs c ON c.id = b2.club_id WHERE b2.venue_id = $1 AND b2.id <> $4 AND b2.status = 'pending' AND tstzrange(b2.blocked_from, b2.blocked_until) && tstzrange($2,$3)`, [b.venueId, b.blockedFrom, b.blockedUntil, id]) : [];
+     WHERE h.venue_id = $1 AND h.period && tstzrange($2, $3, '[)')`, [b.venueId, b.blockedFrom, b.blockedUntil, can(a.role, 'bookings')]) : [];
+  const competing = can(a.role, 'bookings') && b.status === 'pending' ? await db.q(`SELECT b2.id, b2.title, c.name AS club, b2.start_time, b2.end_time FROM bookings b2 JOIN clubs c ON c.id = b2.club_id WHERE b2.venue_id = $1 AND b2.id <> $4 AND b2.status = 'pending' AND tstzrange(b2.blocked_from, b2.blocked_until) && tstzrange($2,$3)`, [b.venueId, b.blockedFrom, b.blockedUntil, id]) : [];
   return {
     ...b, conflicts, competing, missing: missingFacilities(v as unknown as VenueCandidate, b as unknown as VenueNeed), overCapacity: b.headcount > v.capacity,
     history: await db.q('SELECT h.action, h.note, h.created_at, u.full_name AS actor FROM booking_history h LEFT JOIN users u ON u.id = h.actor_id WHERE h.booking_id = $1 ORDER BY h.id', [id]),

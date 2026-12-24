@@ -1,3 +1,4 @@
+import { can } from '@festos/shared';
 import { Server } from 'socket.io';
 import type { Server as HttpServer } from 'node:http';
 import { env } from '../config/env.ts';
@@ -28,8 +29,8 @@ export function startRealtime(server: HttpServer) {
       socket.data.sessionId = actor.sessionId;
       // Rooms come from server-side membership. Clients cannot ask to join anything.
       const r = [rooms.user(actor.userId), rooms.everyone(actor.festivalId)];
-      if (actor.role === 'admin') r.push(rooms.ops(actor.festivalId));
-      if (actor.role === 'security' || actor.role === 'admin') r.push(rooms.security(actor.festivalId));
+      if (can(actor.role, 'overview')) r.push(rooms.ops(actor.festivalId));
+      if (actor.role === 'security' || can(actor.role, 'fest')) r.push(rooms.security(actor.festivalId));
       actor.vendorIds.forEach((v) => r.push(rooms.vendor(v)));
       actor.clubIds.forEach((c) => r.push(rooms.club(c)));
       await socket.join(r);

@@ -1,10 +1,10 @@
-import { cartTotal, formatPaise } from '@festos/shared';
+import { can, cartTotal, formatPaise } from '@festos/shared';
 import { db, withTx } from '../../database/pool.ts';
 import type { Actor } from '../../security/session.ts';
 import { randomToken, sha256, shortCode } from '../../security/tokens.ts';
 import { AppError, badRequest, conflict, forbidden, isPg, notFound } from '../../utilities/errors.ts';
 import { activity, audit } from '../audit/service.ts';
-import { notify, roleUsers, vendorUsers } from '../notifications/service.ts';
+import { notify, usersWith, vendorUsers } from '../notifications/service.ts';
 import { emit, rooms } from '../../realtime/io.ts';
 import { accountId, idempotent, postLedger } from '../wallet/ledger.ts';
 
@@ -37,7 +37,7 @@ export async function orderStatus(a: Actor, id: string) {
       CASE WHEN r.status IN ('awaiting','authorised') AND r.expires_at < now() THEN 'expired' ELSE r.status END AS request_status, p.id AS payment_id,
       (SELECT json_agg(json_build_object('name', i.name, 'quantity', i.quantity, 'unitPricePaise', i.unit_price_paise)) FROM order_items i WHERE i.order_id = o.id) AS items
     FROM orders o JOIN payment_requests r ON r.order_id = o.id LEFT JOIN payments p ON p.order_id = o.id WHERE o.id = $1 AND o.festival_id = $2`, [id, a.festivalId]);
-  if (!o || (a.role !== 'admin' && !a.vendorIds.includes(o.vendorId))) throw notFound('Order');
+  if (!o || (!can(a.role, 'money') && !a.vendorIds.includes(o.vendorId))) throw notFound('Order');
   return o;
 }
 export const cancelOrder = (a: Actor, id: string) => withTx(async (tx) => {
@@ -142,8 +142,8 @@ export async function receipt(a: Actor, id: string) {
   const p = await db.one(`SELECT p.*, v.name AS vendor, v.stall_code, u.full_name AS payer, coalesce(p.ledger_transaction_id::text, '') AS reference,
       (SELECT json_agg(json_build_object('name', i.name, 'quantity', i.quantity, 'unitPricePaise', i.unit_price_paise)) FROM order_items i WHERE i.order_id = p.order_id) AS items
     FROM payments p JOIN vendors v ON v.id = p.vendor_id JOIN users u ON u.id = p.payer_id WHERE p.id = $1 AND p.festival_id = $2`, [id, a.festivalId]);
-  if (!p || !(a.role === 'admin' || p.payerId === a.userId || a.vendorIds.includes(p.vendorId))) throw notFound('Payment');
-  if (p.payerId !== a.userId && a.role !== 'admin') { p.payer = firstName(p.payer); delete p.payerId; }
+  if (!p || !(can(a.role, 'money') || p.payerId === a.userId || a.vendorIds.includes(p.vendorId))) throw notFound('Payment');
+  if (p.payerId !== a.userId && !can(a.role, 'money')) { p.payer = firstName(p.payer); delete p.payerId; }
   return p;
 }
 const firstName = (n: string) => n.split(' ')[0];
@@ -155,7 +155,7 @@ export const requestRefund = (a: Actor, input: { paymentId: string; amountPaise:
   if (input.amountPaise > p.amountPaise - p.refundedPaise) throw conflict('REFUND_TOO_LARGE', `At most ${formatPaise(p.amountPaise - p.refundedPaise)} can still be refunded`);
   try {
     const r = (await tx.one('INSERT INTO refunds (festival_id, payment_id, amount_paise, reason, requested_by) VALUES ($1,$2,$3,$4,$5) RETURNING id, status', [a.festivalId, p.id, input.amountPaise, input.reason, a.userId]))!;
-    await notify(tx, a.festivalId, await roleUsers(tx, a.festivalId, 'admin'), { kind: 'refund', title: 'Refund requested', body: `${formatPaise(input.amountPaise)}: ${input.reason}`, link: '/admin/finance' });
+    await notify(tx, a.festivalId, await usersWith(tx, a.festivalId, 'money'), { kind: 'refund', title: 'Refund requested', body: `${formatPaise(input.amountPaise)}: ${input.reason}`, link: '/admin/finance' });
     tx.afterCommit(() => emit([rooms.vendor(p.vendorId), rooms.ops(a.festivalId)], 'refunds'));
     return r;
   } catch (e) { if (isPg(e, '23505')) throw conflict('REFUND_PENDING', 'A refund for this payment is already waiting for review'); throw e; }
@@ -181,4 +181,4 @@ export const decideRefund = (a: Actor, id: string, approve: boolean) => withTx(a
   tx.afterCommit(() => { emit([rooms.vendor(p.vendorId), rooms.ops(a.festivalId)], 'refunds'); emit(rooms.user(p.payerId), 'wallet'); emit(rooms.ops(a.festivalId), 'overview'); });
   return { id, status: approve ? 'approved' : 'rejected' };
 });
-export const listRefunds = (a: Actor) => db.q(`SELECT r.*, v.name AS vendor, p.amount_paise AS payment_paise, u.full_name AS requested_by_name FROM refunds r JOIN payments p ON p.id = r.payment_id JOIN vendors v ON v.id = p.vendor_id LEFT JOIN users u ON u.id = r.requested_by WHERE r.festival_id = $1 AND ($2 OR p.vendor_id = ANY($3)) ORDER BY (r.status='requested') DESC, r.created_at DESC LIMIT 200`, [a.festivalId, a.role === 'admin', a.vendorIds]);
+export const listRefunds = (a: Actor) => db.q(`SELECT r.*, v.name AS vendor, p.amount_paise AS payment_paise, u.full_name AS requested_by_name FROM refunds r JOIN payments p ON p.id = r.payment_id JOIN vendors v ON v.id = p.vendor_id LEFT JOIN users u ON u.id = r.requested_by WHERE r.festival_id = $1 AND ($2 OR p.vendor_id = ANY($3)) ORDER BY (r.status='requested') DESC, r.created_at DESC LIMIT 200`, [a.festivalId, can(a.role, 'money'), a.vendorIds]);

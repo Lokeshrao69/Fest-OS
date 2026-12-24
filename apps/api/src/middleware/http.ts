@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { z, type ZodType } from 'zod';
-import type { Role } from '@festos/shared';
+import { can, type Power, type Role } from '@festos/shared';
 import { env } from '../config/env.ts';
 import { AppError, badRequest, forbidden, isPg } from '../utilities/errors.ts';
 import { log } from '../utilities/logger.ts';
@@ -41,9 +41,10 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   next();
 }
 export const me = (req: Request): Actor => { if (!req.actor) throw new AppError(401, 'UNAUTHENTICATED', 'Please sign in to continue'); return req.actor; };
-/** Role gate. Ownership is checked separately inside each service. */
-export const allow = (...roles: Role[]) => (req: Request, _res: Response, next: NextFunction) => {
-  if (!roles.includes(me(req).role)) throw forbidden();
+/** Gate by role or by fest-wide power. Ownership is checked separately inside each service. */
+export const allow = (...any: (Role | Power)[]) => (req: Request, _res: Response, next: NextFunction) => {
+  const { role } = me(req);
+  if (!any.some((x) => x === role || can(role, x as Power))) throw forbidden();
   next();
 };
 export const demoOnly = (_req: Request, _res: Response, next: NextFunction) => { if (!env.DEMO_MODE) throw new AppError(404, 'NOT_FOUND', 'Not found'); next(); };

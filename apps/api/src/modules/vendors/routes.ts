@@ -52,8 +52,8 @@ vendorRoutes.get('/me/analytics', h(async (req) => {
 }));
 
 // ───────── Administration ─────────
-vendorRoutes.get('/', allow('admin'), h((req) => db.q(`SELECT v.*, a.balance_paise AS proceeds_paise, (SELECT count(*) FROM payments p WHERE p.vendor_id = v.id) AS sales, (SELECT string_agg(u.full_name, ', ') FROM vendor_members m JOIN users u ON u.id = m.user_id WHERE m.vendor_id = v.id) AS operators FROM vendors v JOIN ledger_accounts a ON a.vendor_id = v.id WHERE v.festival_id = $1 ORDER BY v.stall_code`, [me(req).festivalId])));
-vendorRoutes.post('/', allow('admin'), h((req) => {
+vendorRoutes.get('/', allow('money'), h((req) => db.q(`SELECT v.*, a.balance_paise AS proceeds_paise, (SELECT count(*) FROM payments p WHERE p.vendor_id = v.id) AS sales, (SELECT string_agg(u.full_name, ', ') FROM vendor_members m JOIN users u ON u.id = m.user_id WHERE m.vendor_id = v.id) AS operators FROM vendors v JOIN ledger_accounts a ON a.vendor_id = v.id WHERE v.festival_id = $1 ORDER BY v.stall_code`, [me(req).festivalId])));
+vendorRoutes.post('/', allow('money'), h((req) => {
   const a = me(req); const s = parse(z.object({ name: z.string().trim().min(2).max(80), cuisine: z.string().trim().max(60).default(''), stallCode: z.string().trim().min(1).max(8) }), req.body);
   return withTx(async (tx) => {
     const v = (await tx.one(`INSERT INTO vendors (festival_id, slug, name, cuisine, stall_code, status) VALUES ($1,$2,$3,$4,$5,'closed') RETURNING id`, [a.festivalId, `${s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`, s.name, s.cuisine, s.stallCode]))!;
@@ -62,7 +62,7 @@ vendorRoutes.post('/', allow('admin'), h((req) => {
     tx.afterCommit(() => emit(rooms.everyone(a.festivalId), 'stalls')); return v;
   });
 }, 201));
-vendorRoutes.post('/:id/status', allow('admin'), h((req) => {
+vendorRoutes.post('/:id/status', allow('money'), h((req) => {
   const a = me(req); const id = idParam(req); const { status } = parse(z.object({ status: z.enum(['open', 'closed', 'suspended']) }), req.body);
   return withTx(async (tx) => {
     const v = await tx.one('UPDATE vendors SET status=$3 WHERE id=$1 AND festival_id=$2 RETURNING id', [id, a.festivalId, status]);

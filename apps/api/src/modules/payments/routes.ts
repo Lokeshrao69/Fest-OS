@@ -23,12 +23,12 @@ paymentRoutes.post('/redeem', allow('vendor'), h((req) => p.redeem(me(req), pars
 paymentRoutes.get('/:id', h((req) => p.receipt(me(req), idParam(req))));
 
 export const refundRoutes = Router();
-refundRoutes.get('/', allow('vendor', 'admin'), h((req) => p.listRefunds(me(req))));
+refundRoutes.get('/', allow('vendor', 'money'), h((req) => p.listRefunds(me(req))));
 refundRoutes.post('/', allow('vendor'), h((req) => p.requestRefund(me(req), parse(refundSchema, req.body)), 201));
-refundRoutes.post('/:id/approve', allow('admin'), h((req) => p.decideRefund(me(req), idParam(req), true)));
-refundRoutes.post('/:id/reject', allow('admin'), h((req) => p.decideRefund(me(req), idParam(req), false)));
+refundRoutes.post('/:id/approve', allow('money'), h((req) => p.decideRefund(me(req), idParam(req), true)));
+refundRoutes.post('/:id/reject', allow('money'), h((req) => p.decideRefund(me(req), idParam(req), false)));
 
 export const orderRoutes = Router();
 orderRoutes.post('/', allow('vendor'), h((req) => p.createOrder(me(req), parse(orderSchema, req.body).items, idempotencyKey(req)), 201));
-orderRoutes.get('/:id', allow('vendor', 'admin'), h((req) => p.orderStatus(me(req), idParam(req))));
+orderRoutes.get('/:id', allow('vendor', 'money'), h((req) => p.orderStatus(me(req), idParam(req))));
 orderRoutes.post('/:id/cancel', allow('vendor'), h((req) => p.cancelOrder(me(req), idParam(req))));

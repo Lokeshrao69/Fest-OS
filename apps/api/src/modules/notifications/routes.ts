@@ -17,8 +17,8 @@ notificationRoutes.post('/read', h(async (req) => {
 }));
 
 export const announcementRoutes = Router();
-announcementRoutes.get('/', allow('admin'), h((req) => db.q('SELECT n.*, u.full_name AS author, e.title AS event, v.name AS venue FROM announcements n LEFT JOIN users u ON u.id = n.created_by LEFT JOIN events e ON e.id = n.event_id LEFT JOIN venues v ON v.id = n.venue_id WHERE n.festival_id=$1 ORDER BY n.created_at DESC LIMIT 100', [me(req).festivalId])));
-announcementRoutes.post('/', allow('admin'), h((req) => {
+announcementRoutes.get('/', allow('announce'), h((req) => db.q('SELECT n.*, u.full_name AS author, e.title AS event, v.name AS venue FROM announcements n LEFT JOIN users u ON u.id = n.created_by LEFT JOIN events e ON e.id = n.event_id LEFT JOIN venues v ON v.id = n.venue_id WHERE n.festival_id=$1 ORDER BY n.created_at DESC LIMIT 100', [me(req).festivalId])));
+announcementRoutes.post('/', allow('announce'), h((req) => {
   const a = me(req); const p = parse(announcementSchema, req.body);
   return withTx(async (tx) => {
     // Event audience: registered or planning to attend. Venue audience: anyone with an upcoming event there, or inside now.

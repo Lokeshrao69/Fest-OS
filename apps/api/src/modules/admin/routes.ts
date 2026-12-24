@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { clubSchema, festivalSchema, ROLES, userCreateSchema } from '@festos/shared';
+import { can, clubSchema, festivalSchema, ROLES, rolesWith, userCreateSchema, type Power } from '@festos/shared';
 import { db, withTx } from '../../database/pool.ts';
 import { allow, demoOnly, h, idParam, me, pageOf, parse } from '../../middleware/http.ts';
-import { notFound } from '../../utilities/errors.ts';
+import { forbidden, notFound } from '../../utilities/errors.ts';
 import { audit } from '../audit/service.ts';
 import { connectedClients, emit, rooms } from '../../realtime/io.ts';
 import { reconcile } from '../wallet/ledger.ts';
@@ -14,7 +14,6 @@ import { labRoutes } from '../simulation/lab.ts';
 import { resetDemo } from '../simulation/demo.ts';
 
 export const adminRoutes = Router();
-adminRoutes.use(allow('admin'));
 
 /** Shared for one second per festival, so a room full of open dashboards costs one set of aggregates per second. */
 const cache = new Map<string, { at: number; value: Promise<unknown> }>();
@@ -27,9 +26,10 @@ function cached<T>(key: string, ms: number, load: () => Promise<T>): Promise<T> 
   value.catch(() => cache.delete(key));
   return value;
 }
-adminRoutes.get('/overview', h((req) => {
-  const f = me(req).festivalId;
-  return cached(`overview:${f}`, 1000, async () => {
+const MONEY_FEED = ['payment', 'refund', 'topup'];
+adminRoutes.get('/overview', allow('overview'), h(async (req) => {
+  const { festivalId: f, role } = me(req);
+  const o = await cached(`overview:${f}`, 1000, async () => {
     const [metrics, venues, feed, upcoming, guests, stalls] = await Promise.all([
       db.one(`SELECT
         (SELECT count(*) FROM festival_memberships WHERE festival_id=$1 AND role='attendee') AS registered,
@@ -59,12 +59,15 @@ adminRoutes.get('/overview', h((req) => {
     ]);
     return { metrics, venues, feed, upcoming, guests, stalls, connected: connectedClients(), generatedAt: new Date().toISOString() };
   });
+  if (can(role, 'money')) return o;
+  const { topupsPaise: _t, salesPaise: _s, salesCount: _c, proceedsPaise: _p, pendingRefunds: _r, ...metrics } = o.metrics!;
+  return { ...o, metrics, stalls: [], feed: o.feed.filter((x) => !MONEY_FEED.includes(x.kind)) };
 }));
 /** Hourly series for the last N hours, with empty hours filled in so gaps read as zero rather than disappearing. */
-adminRoutes.get('/analytics', h((req) => {
-  const f = me(req).festivalId; const hours = parse(z.coerce.number().int().min(1).max(96).default(24), req.query.hours);
+adminRoutes.get('/analytics', allow('overview'), h(async (req) => {
+  const { festivalId: f, role } = me(req); const hours = parse(z.coerce.number().int().min(1).max(96).default(24), req.query.hours);
   const unit = hours <= 2 ? { trunc: 'minute', step: '1 minute' } : { trunc: 'hour', step: '1 hour' };
-  return cached(`analytics:${f}:${hours}`, 1500, async () => {
+  const all = await cached(`analytics:${f}:${hours}`, 1500, async () => {
     const series = `generate_series(date_trunc('${unit.trunc}', now() - make_interval(hours => $2)), date_trunc('${unit.trunc}', now()), interval '${unit.step}') AS s(t)`;
     const [money, footfall, bookings, categories] = await Promise.all([
       db.q(`SELECT s.t, coalesce(p.paise,0) AS sales, coalesce(t.paise,0) AS topups FROM ${series}
@@ -76,10 +79,33 @@ adminRoutes.get('/analytics', h((req) => {
     ]);
     return { money, footfall, bookings, categories };
   });
+  return can(role, 'money') ? all : { ...all, money: [] };
 }));
-adminRoutes.get('/occupancy', h((req) => db.q(`SELECT v.id, v.name, v.occupancy, v.capacity, v.admissions_paused, (SELECT count(*) FROM admissions a WHERE a.venue_id=v.id AND a.exited_at IS NULL) AS counted, (SELECT count(*) FROM admissions a WHERE a.venue_id=v.id) AS visits FROM venues v WHERE v.festival_id=$1 AND v.zone IS NOT NULL ORDER BY v.name`, [me(req).festivalId])));
-adminRoutes.get('/reconciliation', h((req) => reconcile(db, me(req).festivalId)));
-adminRoutes.get('/ledger', h((req) => { const p = pageOf(req); return db.q(`SELECT t.id, t.kind, t.description, t.created_at, count(*) OVER () AS total, (SELECT json_agg(json_build_object('account', CASE a.kind WHEN 'attendee_wallet' THEN 'Wallet ' || left(a.id::text, 8) WHEN 'vendor_proceeds' THEN v.name ELSE 'Mock funding' END, 'kind', a.kind, 'amountPaise', e.amount_paise, 'balanceAfter', e.balance_after) ORDER BY e.amount_paise) FROM ledger_entries e JOIN ledger_accounts a ON a.id=e.account_id LEFT JOIN vendors v ON v.id=a.vendor_id WHERE e.transaction_id=t.id) AS entries FROM ledger_transactions t WHERE t.festival_id=$1 ORDER BY t.created_at DESC, t.id LIMIT $2 OFFSET $3`, [me(req).festivalId, p.limit, p.offset]); }));
+adminRoutes.get('/occupancy', allow('overview'), h((req) => db.q(`SELECT v.id, v.name, v.occupancy, v.capacity, v.admissions_paused, (SELECT count(*) FROM admissions a WHERE a.venue_id=v.id AND a.exited_at IS NULL) AS counted, (SELECT count(*) FROM admissions a WHERE a.venue_id=v.id) AS visits FROM venues v WHERE v.festival_id=$1 AND v.zone IS NOT NULL ORDER BY v.name`, [me(req).festivalId])));
+adminRoutes.get('/reconciliation', allow('money'), h((req) => reconcile(db, me(req).festivalId)));
+adminRoutes.get('/ledger', allow('money'), h((req) => { const p = pageOf(req); return db.q(`SELECT t.id, t.kind, t.description, t.created_at, count(*) OVER () AS total, (SELECT json_agg(json_build_object('account', CASE a.kind WHEN 'attendee_wallet' THEN 'Wallet ' || left(a.id::text, 8) WHEN 'vendor_proceeds' THEN v.name ELSE 'Mock funding' END, 'kind', a.kind, 'amountPaise', e.amount_paise, 'balanceAfter', e.balance_after) ORDER BY e.amount_paise) FROM ledger_entries e JOIN ledger_accounts a ON a.id=e.account_id LEFT JOIN vendors v ON v.id=a.vendor_id WHERE e.transaction_id=t.id) AS entries FROM ledger_transactions t WHERE t.festival_id=$1 ORDER BY t.created_at DESC, t.id LIMIT $2 OFFSET $3`, [me(req).festivalId, p.limit, p.offset]); }));
+adminRoutes.get('/staff', allow('incidents'), h((req) => db.q(`SELECT u.id, u.full_name, m.role, ARRAY(SELECT x.checkpoint_id FROM checkpoint_assignments x JOIN checkpoints c ON c.id=x.checkpoint_id WHERE x.user_id=u.id AND c.festival_id=$1) AS checkpoint_ids FROM users u JOIN festival_memberships m ON m.user_id=u.id WHERE m.festival_id=$1 AND (m.role = 'security' OR m.role = ANY($2)) ORDER BY m.role DESC, u.full_name LIMIT 200`, [me(req).festivalId, rolesWith('incidents')])));
+const csv = (rows: Record<string, unknown>[]) => { if (!rows.length) return ''; const cols = Object.keys(rows[0]).filter((c) => c !== 'total');
+  // Leading = + - @ would run as a formula in a spreadsheet, so text cells starting with them are quoted off.
+  const cell = (v: unknown) => { const s = v instanceof Date ? v.toISOString() : v === null || v === undefined ? '' : String(v); return `"${(typeof v === 'string' && /^[=+\-@\t]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`; };
+  return [cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\r\n'); };
+const EXPORT_POWER: Record<string, Power> = { settlements: 'money', ledger: 'money', bookings: 'bookings', footfall: 'fest' };
+const EXPORTS: Record<string, string> = {
+  settlements: `SELECT v.stall_code, v.name AS stall, count(p.id) AS sales, coalesce(sum(p.amount_paise),0) AS gross_paise, coalesce(sum(p.refunded_paise),0) AS refunded_paise, a.balance_paise AS net_proceeds_paise FROM vendors v JOIN ledger_accounts a ON a.vendor_id=v.id LEFT JOIN payments p ON p.vendor_id=v.id WHERE v.festival_id=$1 GROUP BY v.id, a.balance_paise ORDER BY 1`,
+  ledger: `SELECT t.created_at, t.kind, t.id AS transaction_id, a.kind AS account_kind, a.id AS account_id, e.amount_paise, e.balance_after AS balance_after_paise FROM ledger_entries e JOIN ledger_transactions t ON t.id=e.transaction_id JOIN ledger_accounts a ON a.id=e.account_id WHERE e.festival_id=$1 ORDER BY e.id LIMIT 50000`,
+  bookings: `SELECT b.title, c.name AS club, v.name AS venue, b.start_time, b.end_time, b.headcount, b.status, b.decision_reason FROM bookings b JOIN clubs c ON c.id=b.club_id JOIN venues v ON v.id=b.venue_id WHERE b.festival_id=$1 ORDER BY b.start_time`,
+  footfall: `SELECT v.name AS venue, count(*) AS visits, count(DISTINCT a.pass_id) AS unique_people, v.capacity FROM admissions a JOIN venues v ON v.id=a.venue_id WHERE a.festival_id=$1 GROUP BY v.id ORDER BY 2 DESC`,
+};
+adminRoutes.get('/exports/:name', h(async (req, res) => {
+  const a = me(req); const name = String(req.params.name); if (!Object.hasOwn(EXPORTS, name)) throw notFound('Report');
+  if (!can(a.role, EXPORT_POWER[name])) throw forbidden();
+  const rows = await db.q(EXPORTS[name], [a.festivalId]);
+  await audit(db, a, 'report.export', 'report', name, { rows: rows.length });
+  res.type('text/csv').attachment(`festos-${name}.csv`).send('\ufeff' + csv(rows));
+}));
+
+// Everything below is for the administrator only.
+adminRoutes.use(allow('system'));
 adminRoutes.get('/audit-logs', h((req) => { const p = pageOf(req); return db.q(`SELECT l.id, l.action, l.entity, l.entity_id, l.meta, l.request_id, l.created_at, u.full_name AS actor, count(*) OVER () AS total FROM audit_logs l LEFT JOIN users u ON u.id=l.actor_id WHERE l.festival_id=$1 AND ($4::text IS NULL OR l.action LIKE $4 || '%') ORDER BY l.id DESC LIMIT $2 OFFSET $3`, [me(req).festivalId, p.limit, p.offset, parse(z.string().regex(/^[a-z_.]{1,40}$/).optional(), req.query.action || undefined) ?? null]); }));
 adminRoutes.get('/security', h(async (req) => {
   const f = me(req).festivalId;
@@ -108,7 +134,6 @@ adminRoutes.post('/clubs', h((req) => {
     return club;
   });
 }, 201));
-adminRoutes.get('/staff', h((req) => db.q(`SELECT u.id, u.full_name, m.role, ARRAY(SELECT x.checkpoint_id FROM checkpoint_assignments x JOIN checkpoints c ON c.id=x.checkpoint_id WHERE x.user_id=u.id AND c.festival_id=$1) AS checkpoint_ids FROM users u JOIN festival_memberships m ON m.user_id=u.id WHERE m.festival_id=$1 AND m.role IN ('admin','security') ORDER BY m.role DESC, u.full_name LIMIT 200`, [me(req).festivalId])));
 adminRoutes.put('/staff/:id/checkpoints', h((req) => {
   const a = me(req); const id = idParam(req); const { checkpointIds } = parse(z.object({ checkpointIds: z.array(z.uuid()).max(50) }), req.body);
   return withTx(async (tx) => {
@@ -130,22 +155,6 @@ adminRoutes.put('/festival', h((req) => {
     tx.afterCommit(() => emit(rooms.everyone(a.festivalId), 'festival'));
     return { ok: true };
   });
-}));
-const csv = (rows: Record<string, unknown>[]) => { if (!rows.length) return ''; const cols = Object.keys(rows[0]).filter((c) => c !== 'total');
-  // Leading = + - @ would run as a formula in a spreadsheet, so text cells starting with them are quoted off.
-  const cell = (v: unknown) => { const s = v instanceof Date ? v.toISOString() : v === null || v === undefined ? '' : String(v); return `"${(typeof v === 'string' && /^[=+\-@\t]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`; };
-  return [cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\r\n'); };
-const EXPORTS: Record<string, string> = {
-  settlements: `SELECT v.stall_code, v.name AS stall, count(p.id) AS sales, coalesce(sum(p.amount_paise),0) AS gross_paise, coalesce(sum(p.refunded_paise),0) AS refunded_paise, a.balance_paise AS net_proceeds_paise FROM vendors v JOIN ledger_accounts a ON a.vendor_id=v.id LEFT JOIN payments p ON p.vendor_id=v.id WHERE v.festival_id=$1 GROUP BY v.id, a.balance_paise ORDER BY 1`,
-  ledger: `SELECT t.created_at, t.kind, t.id AS transaction_id, a.kind AS account_kind, a.id AS account_id, e.amount_paise, e.balance_after AS balance_after_paise FROM ledger_entries e JOIN ledger_transactions t ON t.id=e.transaction_id JOIN ledger_accounts a ON a.id=e.account_id WHERE e.festival_id=$1 ORDER BY e.id LIMIT 50000`,
-  bookings: `SELECT b.title, c.name AS club, v.name AS venue, b.start_time, b.end_time, b.headcount, b.status, b.decision_reason FROM bookings b JOIN clubs c ON c.id=b.club_id JOIN venues v ON v.id=b.venue_id WHERE b.festival_id=$1 ORDER BY b.start_time`,
-  footfall: `SELECT v.name AS venue, count(*) AS visits, count(DISTINCT a.pass_id) AS unique_people, v.capacity FROM admissions a JOIN venues v ON v.id=a.venue_id WHERE a.festival_id=$1 GROUP BY v.id ORDER BY 2 DESC`,
-};
-adminRoutes.get('/exports/:name', h(async (req, res) => {
-  const a = me(req); const name = String(req.params.name); if (!Object.hasOwn(EXPORTS, name)) throw notFound('Report');
-  const rows = await db.q(EXPORTS[name], [a.festivalId]);
-  await audit(db, a, 'report.export', 'report', name, { rows: rows.length });
-  res.type('text/csv').attachment(`festos-${name}.csv`).send('\ufeff' + csv(rows));
 }));
 adminRoutes.post('/demo/reset', demoOnly, h((req) => resetDemo(me(req))));
 adminRoutes.use('/simulation', demoOnly, simulationRoutes);

@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
-import { loginSchema, passwordSchema, profileSchema, registerSchema, type Role } from '@festos/shared';
+import { ROLES, loginSchema, passwordSchema, profileSchema, registerSchema } from '@festos/shared';
 import { env } from '../../config/env.ts';
 import { db, withTx, type Tx } from '../../database/pool.ts';
 import { checkPassword, hashPassword } from '../../security/passwords.ts';
@@ -9,7 +9,7 @@ import { sha256 } from '../../security/tokens.ts';
 import { AppError, conflict } from '../../utilities/errors.ts';
 import { h, loginIpLimiter, loginLimiter, me, parse, registerLimiter } from '../../middleware/http.ts';
 import { activity, audit } from '../audit/service.ts';
-import { notify, roleUsers } from '../notifications/service.ts';
+import { notify, usersWith } from '../notifications/service.ts';
 import { completeReset, createUser } from '../users/service.ts';
 import { disconnectSession, emit, rooms } from '../../realtime/io.ts';
 
@@ -86,18 +86,17 @@ authRoutes.post('/me/password', loginLimiter, h(async (req, res) => {
 authRoutes.post('/password-reset/request', registerLimiter, h(async (req) => {
   const { email } = parse(z.object({ email: z.email().max(160) }), req.body);
   const u = await db.one(`SELECT u.id, u.full_name, m.festival_id FROM users u JOIN festival_memberships m ON m.user_id = u.id WHERE lower(u.email) = lower($1) AND NOT u.is_demo LIMIT 1`, [email]);
-  if (u) await withTx(async (tx) => { await notify(tx, u.festivalId, await roleUsers(tx, u.festivalId, 'admin'), { kind: 'account', title: 'Password reset requested', body: `${u.fullName} asked for a reset link. Verify their identity before issuing one.`, link: '/admin/users' }); });
+  if (u) await withTx(async (tx) => { await notify(tx, u.festivalId, await usersWith(tx, u.festivalId, 'system'), { kind: 'account', title: 'Password reset requested', body: `${u.fullName} asked for a reset link. Verify their identity before issuing one.`, link: '/admin/users' }); });
   return { message: 'If that account exists, the festival office has been told. Collect your reset link from them.' };
 }, 202));
 authRoutes.post('/password-reset/complete', registerLimiter, h((req) => {
   const p = parse(z.object({ token: z.string().min(20).max(100), password: passwordSchema }), req.body);
   return completeReset(p.token, p.password);
 }));
-const ORDER: Role[] = ['admin', 'club', 'vendor', 'attendee', 'security', 'guest'];
 authRoutes.get('/demo-accounts', h(async (req) => {
   if (!env.DEMO_MODE) return { enabled: false, accounts: [] };
   const a = req.actor ? await loadActor(cookieValue(req.headers.cookie, SESSION_COOKIE)) : null;
   const rows = await db.q(`SELECT u.email, u.full_name, m.role, coalesce(c.name, v.name) AS affiliation FROM users u JOIN festival_memberships m ON m.user_id = u.id JOIN festivals f ON f.id = m.festival_id AND f.kind <> 'simulation'
     LEFT JOIN club_members cm ON cm.user_id = u.id LEFT JOIN clubs c ON c.id = cm.club_id LEFT JOIN vendor_members vm ON vm.user_id = u.id LEFT JOIN vendors v ON v.id = vm.vendor_id WHERE u.is_demo ORDER BY u.created_at, u.email`);
-  return { enabled: true, password: env.DEMO_PASSWORD, current: a?.email ?? null, accounts: rows.sort((x, y) => ORDER.indexOf(x.role) - ORDER.indexOf(y.role)) };
+  return { enabled: true, password: env.DEMO_PASSWORD, current: a?.email ?? null, accounts: rows.sort((x, y) => ROLES.indexOf(x.role) - ROLES.indexOf(y.role)) };
 }));
