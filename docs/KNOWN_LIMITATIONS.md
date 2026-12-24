@@ -1,0 +1,30 @@
+# Known limitations
+
+## Not verified
+
+- The Docker image and compose file have not been built (no Docker on the development machine).
+- The CI workflow has not run.
+- Nothing has been deployed to a public host.
+- Camera scanning has not been tried on a physical phone. Browser tests submit codes through the typed fallback.
+- Browser tests ran in Chrome only. Safari and Firefox are untested.
+- Accessibility was checked with axe, keyboard tests and by eye, not with a screen reader.
+
+## By design
+
+- **Money is simulated.** There is no payment gateway and no payout to stalls.
+- **Nothing is sent by email or SMS.** Staff hand over invitation and reset links. Notifications appear inside the app only.
+- **No offline payments or entry.** Both need the server.
+- **Pass QR codes are static** until revoked or regenerated. A screenshot works for whoever arrives first.
+- **Queue times need help from stalls.** Without a recent headcount from the stall and enough recent orders, the app says it does not have enough data.
+- **Suggestions are rules, not machine learning.** Each venue and event suggestion states its reasons.
+- **The campus map is a drawing** of a fictional campus. There is no indoor positioning, and a new festival's venues do not appear on it until map positions are assigned in the database.
+- **One festival per deployment.** The schema allows more; the public pages show one.
+
+## Technical
+
+- One application process is supported. More would need the work listed under [scaling](ARCHITECTURE.md#scaling).
+- Rate limits and FestPulse state live in memory and are lost on restart.
+- The audit log is append-only through triggers, not tamper-proof.
+- Load was measured with client, server and database on one laptop. See [TEST_RESULTS.md](TEST_RESULTS.md).
+- There is no two-factor sign-in, email verification or single sign-on.
+- The interface is in English only.
