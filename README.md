@@ -120,7 +120,7 @@ One process serves everything from one origin. Live messages say only *what* cha
 
 Measured on one laptop on 24 December 2026. Details and caveats are in [TEST_RESULTS.md](docs/TEST_RESULTS.md).
 
-- 103 unit and integration tests and 21 browser tests pass.
+- 104 unit and integration tests and 21 browser tests pass.
 - 20 payment codes sent 20 times each at once: 400 requests, **20 charges**.
 - 200 approvals for 40 contested slots: **40 approved**, no overlaps.
 - 60 passes scanned 5 times each at once: **60 admissions**.

@@ -2765,3 +2765,7 @@ Sent with a Google Maps screenshot of the BITS Pilani Hyderabad campus, which is
 ## Prompt 6 (2026-12-24): main stage and capacities
 
 > yes amphitheatre is small, it can accomodate only about 150-200 at max, the auditorium is 1000 or around 1200 ig, but library lawns is where everything happens so around 1200 there.
+
+## Prompt 7 (2026-12-24): Gaming Arena and classrooms
+
+> gamin arena is mostly arranged in F block, yes you can add the G and F rooms only for bookings not in map
