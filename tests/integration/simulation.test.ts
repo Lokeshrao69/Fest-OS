@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SCENARIOS } from '@festos/shared';
-import { api, closeAll, db, listen } from './helpers.ts';
-import { seedDemo } from '../../apps/api/src/modules/simulation/demo.ts';
+import request from 'supertest';
+import { api, closeAll, db, listen, server, withTx } from './helpers.ts';
+import { createFestival, newFestivalSchema } from '../../apps/api/src/modules/festivals/service.ts';
+import { purgeFestival, seedDemo } from '../../apps/api/src/modules/simulation/demo.ts';
 import { reconcile } from '../../apps/api/src/modules/wallet/ledger.ts';
 import type { Actor } from '../../apps/api/src/security/session.ts';
 
@@ -21,6 +23,17 @@ describe('FestPulse', () => {
   });
   it.each(['double_spend', 'overspend', 'duplicate_topup', 'booking_race', 'duplicate_checkin', 'token_abuse'])('security lab: %s', async (experiment) => {
     const r = (await admin.post('/admin/lab/run', { experiment, concurrency: 8 }).expect(200)).body.data; expect(r.facts.filter((f: { ok: boolean }) => !f.ok)).toEqual([]); expect(r.passed).toBe(true);
+  });
+  it('starts a real festival from an empty database, once', async () => {
+    const input = newFestivalSchema.parse({ name: 'Real Fest', startsOn: '2027-02-01', endsOn: '2027-02-03', campusCapacity: 5000, adminName: 'First Admin', adminEmail: 'first@real.example', adminPassword: 'a-long-password-1' });
+    await expect(createFestival(input)).rejects.toMatchObject({ code: 'FESTIVAL_EXISTS' }); // the demo festival is present
+    await withTx(async (tx) => { await purgeFestival(tx, home); });
+    const { festivalId, adminId } = await createFestival(input); expect((await db.one('SELECT kind FROM festivals WHERE id=$1', [festivalId]))!.kind).toBe('production');
+    const login = await request(server).post('/api/v1/auth/login').send({ email: 'first@real.example', password: 'a-long-password-1' }); expect(login.status).toBe(200);
+    const real = await api({ userId: adminId, festivalId } as Actor); const club = (await real.post('/admin/clubs', { name: 'Quiz Club', category: 'Literary' }).expect(201)).body.data;
+    await real.post('/admin/users', { fullName: 'Quiz Lead', email: 'quiz@real.example', password: 'a-long-password-2', role: 'club', clubId: club.id }).expect(201);
+    const lead = (await db.one(`SELECT id FROM users WHERE email='quiz@real.example'`))!; await (await api({ userId: lead.id, festivalId } as Actor)).post('/admin/clubs', { name: 'Nope', category: '' }).expect(403);
+    await real.get('/admin/overview').expect(200); expect((await reconcile(db, festivalId)).ok).toBe(true);
   });
   it('refuses to purge a production festival', async () => {
     const id = (await db.one(`INSERT INTO festivals (slug, name, kind, starts_on, ends_on) VALUES ('real','Real','production','2027-01-01','2027-01-02') RETURNING id`))!.id; await expect(db.q('DELETE FROM festivals WHERE id=$1', [id])).rejects.toThrow(/production/);
