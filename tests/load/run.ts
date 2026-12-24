@@ -67,6 +67,11 @@ await measure('Command centre overview (coalesced for 1 s)', 20, (rec) => during
   await pool(Array.from({ length: 200 }, (_, i) => i), 20, async (i) => { const start = base + (i % 40) * 3 * 3_600_000 + Math.floor(i / 40) * 600_000; ids[i] = must(await call(club, 'POST', '/bookings', { venueId: venue.id, title: `Load ${i}`, purpose: 'Load test request', category: 'Music', startTime: new Date(start).toISOString(), endTime: new Date(start + 3_600_000).toISOString(), headcount: 50, needsProjector: false, needsAudio: false, needsMics: false, needsStage: false, needsAccessible: false, equipmentNotes: '', notes: '', setupMinutes: 0, cleanupMinutes: 0, asDraft: false })).id; });
   const r = await measure('Conflicting booking approvals', 25, (rec) => pool(ids, 25, async (id) => rec(await call(admin, 'POST', `/bookings/${id}/approve`, {})))); fact('Approved bookings across 40 contested slots', 40, r.ok);
 }
+{ // Scan the stall and pay in one request. Every request is sent twice with the same key, so half of them must be replays.
+  const stall = must(await call(vendor, 'GET', '/vendors/me')) as { id: string }; const paid = new Set<string>(); const keys = Array.from({ length: 300 }, () => randomUUID()).flatMap((k) => [k, k]);
+  await measure('Scan and pay, each sent twice', 25, (rec) => pool(keys, 25, async (k, i) => { const r = await call(people[Math.floor(i / 2) % 50], 'POST', '/payments/stall', { vendorId: stall.id, items: [{ itemId: item.id, quantity: 1 }], totalPaise: item.pricePaise }, k); if (r.data?.paymentId) paid.add(r.data.paymentId); rec(r); }));
+  fact('Payments for 300 baskets sent twice each', 300, paid.size);
+}
 { const ready: Awaited<ReturnType<typeof authorise>>[] = []; await pool(Array.from({ length: 300 }, (_, i) => i), 20, async (i) => { ready.push(await authorise(people[i % 50])); }); const r = await measure('Unique payment redemptions', 25, (rec) => pool(ready, 25, async (x) => rec(await redeem(x)))); fact('Unique codes redeemed', 300, r.ok); }
 { const ready: Awaited<ReturnType<typeof authorise>>[] = []; await pool(people.slice(0, 20), 10, async (p) => { ready.push(await authorise(p)); }); const shots = ready.flatMap((x) => Array.from({ length: 20 }, () => x)); const r = await measure('Same code redeemed 20 times at once', 100, (rec) => pool(shots, 100, async (x) => rec(await redeem(x)))); fact('Charges for 20 codes sent 20 times each', 20, r.ok); }
 { const gate = (must(await call(guard, 'GET', '/checkpoints')) as { id: string; name: string }[]).find((c) => c.name === 'Main Gate')!; const creds: string[] = []; await pool(people, 20, async (p) => { creds.push(must(await call(p, 'GET', '/passes/me')).credential); }); let admitted = 0; const shots = creds.flatMap((c) => Array.from({ length: 5 }, () => c));
@@ -75,7 +80,7 @@ await measure('Mixed festival traffic', 60, (rec) => during(SECONDS + 4, 60, asy
 
 const n = async (sql: string) => Number((await db.query(sql)).rows[0].n);
 fact('Overlapping approved bookings in the database', 0, await n(`SELECT count(*) n FROM venue_holds a JOIN venue_holds b ON a.venue_id = b.venue_id AND a.id < b.id AND a.period && b.period`));
-fact('Payments sharing a code', 0, await n('SELECT count(*) n FROM (SELECT token_id FROM payments GROUP BY 1 HAVING count(*) > 1) x'));
+fact('Payments sharing a code', 0, await n('SELECT count(*) n FROM (SELECT token_id FROM payments WHERE token_id IS NOT NULL GROUP BY 1 HAVING count(*) > 1) x'));
 fact('Negative wallets', 0, await n(`SELECT count(*) n FROM ledger_accounts WHERE kind = 'attendee_wallet' AND balance_paise < 0`));
 fact('Passes inside twice', 0, await n('SELECT count(*) n FROM (SELECT pass_id, layer FROM admissions WHERE exited_at IS NULL GROUP BY 1, 2 HAVING count(*) > 1) x'));
 const rec = must(await call(admin, 'GET', '/admin/reconciliation')) as { ok: boolean; totals: { transactions: number } }; fact('Ledger reconciliation failures', 0, rec.ok ? 0 : 1);
