@@ -25,7 +25,7 @@ Festivals for thousands of people are still run on spreadsheets, group chats and
 
 | Asked for | Where to see it |
 |---|---|
-| Roles and login | Six roles: attendee, club, vendor, admin, security, guest. Each has its own workspace and server-side permissions |
+| Roles and login | Nine roles: administrator, SU President, SU Gen Sec, SU Cult Sec, Club President, vendor, security, attendee, guest. Each has its own workspace and server-side permissions |
 | Room booking | Club: **Venue calendar**, **Request a venue**. Admin: **Booking requests**. Purpose, time, headcount and requirements included |
 | Coupons and wallet | Attendee: **Wallet**. Top up, balance, history, and one-time QR codes redeemed at food stalls and at the event counter |
 | Guest management | **Guests**: invitations, schedule, travel and stay details. **Scanner**: QR check-in |
@@ -80,7 +80,10 @@ Password for all: `FestOS-demo-2026`. The sign-in page also has one-tap buttons.
 | Role | Email | Can |
 |---|---|---|
 | Administrator | `admin@demo.festos.example` | Decide bookings, run operations, review money, people and security |
-| Club | `music.club@demo.festos.example`, `tech.club@…` | Request venues, publish events, invite guests |
+| SU President | `su.president@demo.festos.example` | Everything except accounts, settings, audit and the simulator |
+| SU Gen Sec | `su.gensec@demo.festos.example` | Fest, bookings, venues, money, stalls, incidents |
+| SU Cult Sec | `su.cultsec@demo.festos.example` | Fest, bookings, guests, incidents. No money |
+| Club President | `music.club@demo.festos.example`, `tech.club@…` | Request venues, publish events, invite guests |
 | Vendor | `rolls.vendor@demo.festos.example`, `dosa.vendor@…`, `event.vendor@…` | Take orders, redeem codes, manage the menu, request refunds |
 | Attendee | `aanya@demo.festos.example`, `kabir@…` | Plan, pay, show a pass, find the way |
 | Security | `security@demo.festos.example` | Scan at assigned entry points, handle incidents |
@@ -131,7 +134,7 @@ One process serves everything from one origin. Live messages say only *what* cha
 
 Measured on one laptop on 24 December 2026. Details and caveats are in [TEST_RESULTS.md](docs/TEST_RESULTS.md).
 
-- 108 unit and integration tests and 24 browser tests pass.
+- 138 unit and integration tests and 29 browser tests pass.
 - 20 payment codes sent 20 times each at once: 400 requests, **20 charges**.
 - 200 approvals for 40 contested slots: **40 approved**, no overlaps.
 - 60 passes scanned 5 times each at once: **60 admissions**.

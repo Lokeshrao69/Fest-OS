@@ -2787,3 +2787,7 @@ Sent with the text of the hackathon brief (mandatory baseline, deliverables, jud
 ## Prompt 11 (2026-12-24): BST
 
 > also add BST on top for every access guy. BST referes to bitsian standard time - you dont need to add thsi fullform, its basically how delayed the concerts are going. normally president or club organisers can add this bst.
+
+## Prompt 12 (2026-12-24): SU roles and single entry
+
+> add a SU president role,SU Gen Sec Role, SU Cult Sec Role and there is no club organisers, they are club Presidents. and yep this is super good, also the QR every person has will be having access to places, there is no need to generate Qrs again and again, also the Qr will be working only once to places like Main Stage, Auditorium to avoid people to go multiple entries

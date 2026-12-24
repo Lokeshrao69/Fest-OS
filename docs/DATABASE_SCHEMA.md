@@ -26,7 +26,7 @@ Operational rows carry a `festival_id`. Composite foreign keys such as `(venue_i
 | Top-up | pending → succeeded / failed / cancelled |
 | Refund | requested → approved / rejected |
 | Invitation | draft → invited → accepted / declined, or cancelled |
-| Pass | active → revoked. Regenerating raises `credential_version` and kills old copies |
+| Pass | active → revoked. Restoring keeps the same QR. Regenerating, for a stolen code, raises `credential_version` and kills old copies |
 | Incident | open → in_progress → resolved |
 
 ## Booking overlap
@@ -85,6 +85,7 @@ SELECT id FROM ledger_accounts WHERE kind <> 'mock_funding' AND balance_paise < 
 ## Admission rules
 
 - `one_active_admission`: a pass can be inside the campus once and inside one venue once.
+- An audience pass opens each stage once per fest day. The scan checks past admissions under the pass lock; `admissions.readmit` marks entries that staff have forgiven.
 - `occupancy_within_capacity`: occupancy stays between 0 and capacity.
 - `venues.occupancy` changes in the same transaction as the admission row, under a lock on the venue.
 - "On campus now" counts open admissions. "Entry scans, total" counts every approved entry, so repeat visits add up there only.

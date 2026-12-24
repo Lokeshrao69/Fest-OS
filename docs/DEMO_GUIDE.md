@@ -12,8 +12,11 @@ The same stories are in the app under **Demo guide** at `/admin/demo`, with link
 | Role | Email (`@demo.festos.example`) | Person |
 |---|---|---|
 | Administrator | `admin` | Lokesh Rao |
-| Club | `music.club` | Vikram Sethi, Resonance Music Club |
-| Club | `tech.club` | Leela Mathew, Binary Society |
+| SU President | `su.president` | Rhea Menon |
+| SU Gen Sec | `su.gensec` | Arnav Joshi |
+| SU Cult Sec | `su.cultsec` | Diya Kapoor |
+| Club President | `music.club` | Vikram Sethi, Resonance Music Club |
+| Club President | `tech.club` | Leela Mathew, Binary Society |
 | Vendor | `rolls.vendor` | Imran Shaikh, Roll Republic |
 | Vendor | `dosa.vendor` | Sudha Raman, Dosa Junction |
 | Vendor, at events | `event.vendor` | Farah Quadri, AURA Event Counter |
@@ -42,7 +45,7 @@ The same stories are in the app under **Demo guide** at `/admin/demo`, with link
 
 1. Lokesh: **Guests → Add guest**, create an invitation, open it as the guest, accept.
 2. The pass appears. Copy its code.
-3. **Scanner → Main Gate**, submit the code. Approved. Submit again: already inside. Then open **Fest**, find the person, tick **Pit** and save: the same code now opens the pit.
+3. **Scanner → Main Gate**, submit the code. Approved. Submit again: already inside. Then open **Fest**, find the person, tick **Pit** and save: the same code now opens the pit. An audience pass opens each stage once a day: scan it in and out of the Auditorium, and the next entry is refused until someone presses **Allow one more entry**.
 4. The command centre shows the arrival.
 
 ## 4. Crowd and capacity

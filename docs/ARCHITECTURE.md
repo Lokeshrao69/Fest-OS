@@ -9,11 +9,11 @@ The guiding rule is that **PostgreSQL decides**. Anything that must never happen
 ```mermaid
 flowchart LR
   A[Attendee phone] --> F
-  C[Club organiser] --> F
+  C[Club President] --> F
   V[Stall operator] --> F
   S[Gate staff with camera] --> F
   G[Guest or performer] --> F
-  O[Festival administrator] --> F
+  O[Administrator and SU] --> F
   F[FestOS] --> P[(PostgreSQL)]
   F -. no email, SMS or bank integration .-> X[Outside world]
 ```
@@ -164,7 +164,7 @@ sequenceDiagram
   S->>S: verify HMAC
   S->>D: is this checkpoint assigned to this scanner?
   S->>D: lock pass, then venues in id order
-  S->>S: revoked, expired, zone, already inside, paused, full?
+  S->>S: revoked, expired, zone, already inside, used today, paused, full?
   S->>D: admission row, occupancy + 1, scan record
   S-->>G: approved or the reason, with live occupancy
   S--)G: after commit: "occupancy changed"

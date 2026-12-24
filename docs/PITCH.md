@@ -62,7 +62,7 @@ Set up as in [DEMO_GUIDE.md](DEMO_GUIDE.md): Lokesh (admin) in window 1, Vikram 
 | Can it handle 10,000 users? | Not tested. We measured one process on a laptop and publish the numbers. Correctness does not depend on load, because it lives in the database |
 | Why not Redis or a queue? | One database transaction covers orders, money and audit. Fewer parts can disagree |
 | Why no offline payments? | A phone cannot prove its balance or that a code is unused |
-| Someone shares a pass screenshot? | The first scan gets in and the second is refused. Staff match the name, and passes can be regenerated |
+| Someone shares a pass screenshot? | The first scan gets in and the second is refused. Stages also admit each pass once a day. Staff match the name, and a stolen QR can be replaced |
 | Is the audit log tamper-proof? | No. The app cannot edit it, but a database owner could |
 | Did AI build this? | Yes, substantially. Prompts, workflow and checks are in the repository |
 
