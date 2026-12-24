@@ -17,6 +17,7 @@
     "db:migrate": "tsx apps/api/src/database/migrate.ts",
     "db:seed": "tsx database/seeds/seed.ts",
     "db:seed:large": "tsx database/seeds/seed.ts --large",
+    "festival:create": "tsx scripts/create-festival.ts",
     "db:reset": "tsx apps/api/src/database/migrate.ts --reset && npm run db:seed",
     "dev": "concurrently -k -n api,web -c blue,magenta \"npm run dev -w @festos/api\" \"npm run dev -w @festos/web\"",
     "build": "npm run build -w @festos/web && npm run build -w @festos/api",

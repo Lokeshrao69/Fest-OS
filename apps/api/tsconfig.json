@@ -1,1 +1,1 @@
-{ "extends": "../../tsconfig.base.json", "compilerOptions": { "lib": ["ES2023"], "types": ["node"] }, "include": ["src", "../../database/seeds", "../../tests", "../../packages/shared/src"] , "exclude": ["../../tests/e2e", "../../tests/screenshots"] }
+{ "extends": "../../tsconfig.base.json", "compilerOptions": { "lib": ["ES2023"], "types": ["node"] }, "include": ["src", "../../database/seeds", "../../scripts/create-festival.ts", "../../tests", "../../packages/shared/src"] , "exclude": ["../../tests/e2e", "../../tests/screenshots"] }

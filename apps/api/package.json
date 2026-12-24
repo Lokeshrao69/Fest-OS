@@ -2,7 +2,7 @@
   "name": "@festos/api", "version": "1.0.0", "private": true, "type": "module",
   "scripts": {
     "dev": "tsx watch --clear-screen=false src/server.ts",
-    "build": "esbuild src/server.ts src/database/migrate.ts ../../database/seeds/seed.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --entry-names=[name] --sourcemap --alias:@festos/shared=../../packages/shared/src/index.ts --external:pg --external:express --external:@node-rs/argon2 --external:socket.io --external:pino --external:helmet --external:zod --external:express-rate-limit --external:compression --external:dotenv"
+    "build": "esbuild src/server.ts src/database/migrate.ts ../../database/seeds/seed.ts ../../scripts/create-festival.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist --entry-names=[name] --sourcemap --alias:@festos/shared=../../packages/shared/src/index.ts --external:pg --external:express --external:@node-rs/argon2 --external:socket.io --external:pino --external:helmet --external:zod --external:express-rate-limit --external:compression --external:dotenv"
   },
   "dependencies": {
     "@festos/shared": "*",
