@@ -16,6 +16,7 @@ export function CampusMap({ venues, stalls = [], amber, red, selected, onSelect,
     <rect width={MAP_SIZE.w} height={MAP_SIZE.h} rx="18" fill="var(--sunken)" />
     <path d="M28 92 Q30 24 120 26 H880 Q972 26 972 110 V612 Q970 696 880 694 H120 Q28 696 28 612Z" fill="var(--surface)" stroke="var(--line-strong)" strokeWidth="2" />
     <g fill="var(--good-fill)" opacity=".16">{[[130, 44, 12], [400, 56, 18], [770, 80, 24], [815, 112, 16], [880, 130, 30], [230, 520, 24], [320, 515, 32], [270, 560, 16], [200, 640, 26], [450, 645, 24], [520, 660, 16], [905, 290, 18], [850, 390, 14]].map(([x, y, r]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />)}</g>
+    <rect x="565" y="120" width="30" height="114" rx="12" fill="var(--good-fill)" opacity=".16" />
     <circle cx="700" cy="250" r="98" fill="var(--good-fill)" opacity=".16" />
     <g fill="var(--paper)" stroke="var(--line-strong)" strokeWidth="1.5">{LANDMARKS.filter((l) => !l.open).map((l) => <rect key={l.label} x={l.x - l.w / 2} y={l.y - l.h / 2} width={l.w} height={l.h} rx="6" />)}</g>
     <g strokeLinecap="round" fill="none">{PATHS.map((p) => <line key={p.a + p.b} x1={NODES[p.a].x} y1={NODES[p.a].y} x2={NODES[p.b].x} y2={NODES[p.b].y} stroke={stepFree && !p.steps ? 'var(--accent-soft)' : 'var(--sunken)'} strokeWidth="15" />)}

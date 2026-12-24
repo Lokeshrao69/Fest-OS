@@ -32,10 +32,11 @@ describe('itinerary', () => {
   it('leaves walking time and respects existing plans', () => { const p = suggestItinerary([e('a', 1), e('b', 2)], { interests: ['Music'], committed: [e('mine', 0)], now: T0 - H, walk: () => 10 }); expect(p.map((x) => x.eventId)).toEqual(['b']); });
 });
 describe('campus routing', () => {
-  it('connects every building and stall to the gate without steps', () => {
-    for (const n of [...Object.keys(FOOTPRINTS), 'stall-1', 'stall-2', 'stall-3', 'stall-4', 'stall-5', 'stall-6']) expect(route('gate-north', n, true), n).not.toBeNull();
+  it('connects every building and stall to the gate, step-free except the upstairs seminar hall', () => {
+    expect(route('gate-north', 'seminar-hall-a')).not.toBeNull(); expect(route('gate-north', 'seminar-hall-a', true)).toBeNull();
+    for (const n of [...Object.keys(FOOTPRINTS).filter((x) => x !== 'seminar-hall-a'), 'stall-1', 'stall-2', 'stall-3', 'stall-4', 'stall-5', 'stall-6']) expect(route('gate-north', n, true), n).not.toBeNull();
   });
-  it('finds routes and avoids steps on request', () => { expect(route('food-court', 'main-auditorium')!.minutes).toBeGreaterThan(0); const direct = route('seminar-hall-a', 'seminar-hall-b')!; const ramp = route('seminar-hall-a', 'seminar-hall-b', true)!; expect(ramp.metres).toBeGreaterThan(direct.metres); expect(route('food-court', 'nowhere')).toBeNull(); });
+  it('finds routes and avoids steps on request', () => { expect(route('food-court', 'main-auditorium')!.minutes).toBeGreaterThan(0); const direct = route('main-auditorium', 'seminar-hall-b')!; const ramp = route('main-auditorium', 'seminar-hall-b', true)!; expect(ramp.metres).toBeGreaterThan(direct.metres); expect(route('food-court', 'nowhere')).toBeNull(); });
 });
 describe('input validation and policy', () => {
   it('has no role field at registration', () => expect(registerSchema.parse({ fullName: 'Ab', email: 'a@b.co', password: 'longenough1', role: 'admin' })).not.toHaveProperty('role'));
