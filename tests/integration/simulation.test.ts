@@ -12,6 +12,13 @@ beforeAll(async () => { home = (await seedDemo({ attendees: 20, payments: 20 }))
 afterAll(closeAll);
 const fingerprint = async () => db.one(`SELECT (SELECT count(*) FROM users u JOIN festival_memberships m ON m.user_id=u.id WHERE m.festival_id=$1) AS users, (SELECT count(*) FROM payments WHERE festival_id=$1) AS payments, (SELECT count(*) FROM scans WHERE festival_id=$1) AS scans, (SELECT count(*) FROM bookings WHERE festival_id=$1) AS bookings, (SELECT sum(balance_paise) FROM ledger_accounts WHERE festival_id=$1 AND kind='vendor_proceeds') AS proceeds`, [home]);
 
+describe('Demo campus', () => {
+  it('offers classrooms for booking without putting them on the map', async () => {
+    const rooms = ['F103', 'F105', 'G102', 'G107', 'G201', 'G207', 'F201', 'F207']; const venues = (await admin.get('/venues').expect(200)).body.data as { name: string; bookable: boolean }[];
+    expect(venues.filter((v) => v.bookable).map((v) => v.name)).toEqual(expect.arrayContaining(rooms));
+    const map = (await admin.get('/public/map').expect(200)).body.data.venues as { name: string }[]; expect(map.map((v) => v.name)).toEqual(expect.arrayContaining(['G101', 'F102', 'Gaming Arena'])); expect(map.filter((v) => rooms.includes(v.name))).toEqual([]);
+  });
+});
 describe('FestPulse', () => {
   it.each(SCENARIOS.map((s) => s.id))('%s runs on real services, stays isolated and resets cleanly', async (scenario) => {
     const before = await fingerprint(); const { id, festivalId } = (await admin.post('/admin/simulation/start', { scenario, seed: 42, speed: 10, intensity: 3 }).expect(201)).body.data;

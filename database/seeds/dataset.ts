@@ -13,12 +13,25 @@ export const VENUES = [
   ['seminar-hall-a', 'Seminar Hall', 'Flat-floor hall with a small platform.', 'Upstairs in the auditorium building', 'north', 'seminar', 'general', 200, 'pams', true, 15, 15],
   ['seminar-hall-b', 'G101', 'Tutorial room, reached by a short flight of steps.', 'Academic block, G wing', 'north', 'seminar', 'general', 60, 'pam', true, 15, 15],
   ['workshop-lab', 'Central Workshop', 'Benches, power at every seat and a projector.', 'West side, south of the auditorium', 'central', 'lab', 'workshop', 60, 'pax', true, 15, 15],
-  ['gaming-arena', 'Gaming Arena', 'LAN stations, spectator stand and caster desk.', 'Student Activity Centre', 'south', 'arena', 'general', 120, 'pamx', true, 30, 15],
+  ['gaming-arena', 'Gaming Arena', 'LAN stations, spectator stand and caster desk.', 'Academic block, F wing', 'north', 'arena', 'general', 120, 'pamx', true, 30, 15],
   ['sports-ground', 'Sports Ground', 'Floodlit field with boundary seating.', 'Beside the Student Activity Centre', 'south', 'sports', 'general', 1500, 'amx', false, 30, 30],
   ['food-court', 'Mess 1 Food Court', 'Shaded seating between the stalls, with a busker corner.', 'Outside Mess 1', 'south', 'food', 'general', 300, 'ax', false, 15, 15],
   ['backstage', 'Artist Backstage', 'Green rooms and artist holding area. Backstage passes only.', 'Behind Main Auditorium', 'north', 'auditorium', 'backstage', 60, 'ax', true, 0, 0],
   ['campus', 'Campus', 'Whole-campus admission through the entry gates.', 'North Gate, near the Hindu Temple, and East Gate', 'north', 'gate', 'general', 6000, 'x', false, 0, 0],
 ] as const;
+/** Ordinary classrooms: bookable, but left off the map. G101 and F102 are above because the map shows them. */
+const run = (wing: string, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `${wing}${from + i}`);
+export const ROOMS = [
+  ...run('F', 103, 105).map((name) => ({ name, category: 'lecture' as const, capacity: 300 })),
+  ...[...run('G', 102, 107), ...run('G', 201, 207), ...run('F', 201, 207)].map((name) => ({ name, category: 'seminar' as const, capacity: 60 })),
+].map((r) => ({ ...r, slug: r.name.toLowerCase(), description: r.category === 'lecture' ? 'Lecture hall.' : 'Tutorial room.', location: `Academic block, ${r.name[0]} wing, ${r.name[1] === '1' ? 'ground' : 'upper'} floor` }));
+export async function addRooms(d: Db, festivalId: string) {
+  for (const r of ROOMS) {
+    const v = (await d.one(`INSERT INTO venues (festival_id, slug, name, description, location, area, category, capacity, has_projector, has_audio, has_mics, accessible, accessibility_notes, setup_minutes, cleanup_minutes)
+      VALUES ($1,$2,$3,$4,$5,'north',$6,$7,true,$8,$8,false,'Step-free access has not been confirmed',10,10) RETURNING id`, [festivalId, r.slug, r.name, r.description, r.location, r.category, r.capacity, r.category === 'lecture']))!;
+    await d.q('INSERT INTO checkpoints (festival_id, venue_id, name) VALUES ($1,$2,$3)', [festivalId, v.id, `${r.name} door`]);
+  }
+}
 export const accessNote = (slug: string, facilities: string) => slug === 'seminar-hall-a' ? 'Upstairs. Lift access has not been confirmed, so ask the organisers first' : facilities.includes('x') ? 'Step-free entrance and accessible toilet nearby' : 'Four steps at the entrance, no ramp';
 const CLUBS = [['resonance', 'Resonance Music Club', 'Music'], ['binary', 'Binary Society', 'Technology'], ['natya', 'Natya Dance Collective', 'Dance'], ['pixel', 'Pixel Gaming Guild', 'Gaming'], ['canvas', 'Canvas Arts Circle', 'Art'], ['launchpad', 'Launchpad E-Cell', 'Entrepreneurship']] as const;
 /** name, price in rupees, category, veg */
@@ -74,6 +87,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
       [fest, slug, name, desc, loc, area, cat, zone, cap, f.includes('p'), f.includes('a'), f.includes('m'), f.includes('s'), f.includes('x'), accessNote(slug, f), indoor, !['campus', 'backstage'].includes(slug), su, cl, slug === 'campus' ? 'gate-north' : slug === 'backstage' ? null : slug]))!.id;
     for (const cp of slug === 'campus' ? ['North Gate', 'East Gate'] : [`${name} door`]) checkpoint[cp] = (await d.one('INSERT INTO checkpoints (festival_id, venue_id, name) VALUES ($1,$2,$3) RETURNING id', [fest, venue[slug], cp]))!.id;
   }
+  await addRooms(d, fest);
   const club: Record<string, string> = {};
   for (const [slug, name, cat] of CLUBS) club[slug] = (await d.one('INSERT INTO clubs (festival_id, slug, name, category, description, contact) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [fest, slug, name, cat, `${name} runs ${cat.toLowerCase()} programming at AURA.`, `${slug}@clubs.example`]))!.id;
   const vendor: { id: string; items: { id: string; name: string; paise: number }[]; acct: string }[] = [];
