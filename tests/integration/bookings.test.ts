@@ -46,7 +46,7 @@ describe('conflict prevention in PostgreSQL', () => {
     expect((await rival.get(`/bookings/${b}`)).body.data.status).toBe('pending');
   });
   it('allows back-to-back reservations once buffers are respected', async () => {
-    // G101 keeps 10 minutes either side, so 10:00-11:00 blocks 09:50-11:10.
+    // F102 keeps 10 minutes either side, so 10:00-11:00 blocks 09:50-11:10.
     const a = await create(club, 10, 1); const touching = await create(rival, 11 + 20 / 60, 1); const tooClose = await create(rival, 11, 0.2);
     await admin.post(`/bookings/${a}/approve`).expect(200); await admin.post(`/bookings/${touching}/approve`).expect(200); await admin.post(`/bookings/${tooClose}/approve`).expect(409);
   });

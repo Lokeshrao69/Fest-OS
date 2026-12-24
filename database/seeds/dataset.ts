@@ -5,12 +5,12 @@ import { randomToken, sha256, shortCode } from '../../apps/api/src/security/toke
 import { FIRST, LAST, rng } from './names.ts';
 
 export const VENUES = [
-  ['main-auditorium', 'Main Auditorium', 'Flagship hall with raked seating, full lighting rig and green rooms.', 'Beside the academic block', 'north', 'auditorium', 'general', 600, 'pamsx', true, 30, 30],
-  ['open-air-theatre', 'Amphitheatre', 'Open-air amphitheatre for concerts and headline acts.', 'South of the auditorium', 'north', 'open_air', 'general', 900, 'amsx', false, 45, 30],
+  ['main-auditorium', 'Main Auditorium', 'Flagship hall with raked seating, full lighting rig and green rooms.', 'Beside the academic block', 'north', 'auditorium', 'general', 1000, 'pamsx', true, 30, 30],
+  ['open-air-theatre', 'Amphitheatre', 'Open-air amphitheatre for concerts and headline acts.', 'South of the auditorium', 'north', 'open_air', 'general', 100, 'amsx', false, 45, 30],
   ['exhibition-hall', 'Exhibition Hall', 'Daylit gallery space with movable walls.', 'Academic block, auditorium side', 'north', 'exhibition', 'general', 250, 'pax', true, 30, 30],
-  ['lecture-hall-101', 'G101', 'Tiered lecture theatre with dual projection.', 'Academic block, ground floor', 'north', 'lecture', 'general', 220, 'pamx', true, 10, 10],
-  ['seminar-hall-a', 'Seminar Hall', 'Flat-floor hall with a small platform.', 'Above the auditorium', 'north', 'seminar', 'general', 200, 'pamsx', true, 15, 15],
-  ['seminar-hall-b', 'Tutorial Room', 'Compact teaching room, reached by a short flight of steps.', 'Academic block, east wing', 'north', 'seminar', 'general', 120, 'pam', true, 15, 15],
+  ['lecture-hall-101', 'F102', 'Tiered lecture hall with dual projection.', 'Academic block, F wing', 'north', 'lecture', 'general', 300, 'pamx', true, 10, 10],
+  ['seminar-hall-a', 'Seminar Hall', 'Flat-floor hall with a small platform.', 'Upstairs in the auditorium building', 'north', 'seminar', 'general', 200, 'pams', true, 15, 15],
+  ['seminar-hall-b', 'G101', 'Tutorial room, reached by a short flight of steps.', 'Academic block, G wing', 'north', 'seminar', 'general', 60, 'pam', true, 15, 15],
   ['workshop-lab', 'Central Workshop', 'Benches, power at every seat and a projector.', 'West side, south of the auditorium', 'central', 'lab', 'workshop', 60, 'pax', true, 15, 15],
   ['gaming-arena', 'Gaming Arena', 'LAN stations, spectator stand and caster desk.', 'Student Activity Centre', 'south', 'arena', 'general', 120, 'pamx', true, 30, 15],
   ['sports-ground', 'Sports Ground', 'Floodlit field with boundary seating.', 'Beside the Student Activity Centre', 'south', 'sports', 'general', 1500, 'amx', false, 30, 30],
@@ -18,6 +18,7 @@ export const VENUES = [
   ['backstage', 'Artist Backstage', 'Green rooms and artist holding area. Backstage passes only.', 'Behind Main Auditorium', 'north', 'auditorium', 'backstage', 60, 'ax', true, 0, 0],
   ['campus', 'Campus', 'Whole-campus admission through the entry gates.', 'North Gate, near the Hindu Temple, and East Gate', 'north', 'gate', 'general', 6000, 'x', false, 0, 0],
 ] as const;
+export const accessNote = (slug: string, facilities: string) => slug === 'seminar-hall-a' ? 'Upstairs. Lift access has not been confirmed, so ask the organisers first' : facilities.includes('x') ? 'Step-free entrance and accessible toilet nearby' : 'Four steps at the entrance, no ramp';
 const CLUBS = [['resonance', 'Resonance Music Club', 'Music'], ['binary', 'Binary Society', 'Technology'], ['natya', 'Natya Dance Collective', 'Dance'], ['pixel', 'Pixel Gaming Guild', 'Gaming'], ['canvas', 'Canvas Arts Circle', 'Art'], ['launchpad', 'Launchpad E-Cell', 'Entrepreneurship']] as const;
 /** name, price in rupees, category, veg */
 export const VENDORS = [
@@ -49,7 +50,7 @@ const EVENTS: Ev[] = [
   [2, '10:00', '12:00', 'sports-ground', 'pixel', 'Sports', 'Campus Relay 4 x 400', null, false, 80, 'Departments race for the relay baton.'],
   [2, '11:00', '12:30', 'lecture-hall-101', 'canvas', 'Art', 'Drawing the City', 'Noor Halden', false, 150, 'An illustrator walks through ten years of sketchbooks.'],
   [2, '13:00', '15:00', 'workshop-lab', 'canvas', 'Workshops', 'Screen Print a Poster', null, false, 40, 'Two colours, one squeegee, your own print.'],
-  [2, '14:30', '16:30', 'seminar-hall-b', 'launchpad', 'Entrepreneurship', 'Pricing Workshop', null, false, 80, 'Work out what to charge, with real numbers.'],
+  [2, '14:30', '16:30', 'seminar-hall-b', 'launchpad', 'Entrepreneurship', 'Pricing Workshop', null, false, 50, 'Work out what to charge, with real numbers.'],
   [2, '17:30', '19:00', 'main-auditorium', 'resonance', 'Comedy', 'Improv Night', 'The Unrehearsed', false, null, 'Everything invented from audience suggestions.'],
   [2, '19:30', '22:30', 'open-air-theatre', 'resonance', 'Music', 'DJ Meridian: Closing Set', 'DJ Meridian', true, null, 'Three hours to end the biggest night of AURA.'],
   [3, '10:00', '12:00', 'lecture-hall-101', 'binary', 'Technology', 'Demo Day', null, true, 200, 'Student teams show what they built this year.'],
@@ -69,7 +70,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
   const venue: Record<string, string> = {}; const checkpoint: Record<string, string> = {};
   for (const [slug, name, desc, loc, area, cat, zone, cap, f, indoor, su, cl] of VENUES) {
     venue[slug] = (await d.one(`INSERT INTO venues (festival_id, slug, name, description, location, area, category, zone, capacity, has_projector, has_audio, has_mics, has_stage, accessible, accessibility_notes, is_indoor, bookable, setup_minutes, cleanup_minutes, map_node) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING id`,
-      [fest, slug, name, desc, loc, area, cat, zone, cap, f.includes('p'), f.includes('a'), f.includes('m'), f.includes('s'), f.includes('x'), f.includes('x') ? 'Step-free entrance and accessible toilet nearby' : 'Four steps at the entrance, no ramp', indoor, !['campus', 'backstage'].includes(slug), su, cl, slug === 'campus' ? 'gate-north' : slug === 'backstage' ? null : slug]))!.id;
+      [fest, slug, name, desc, loc, area, cat, zone, cap, f.includes('p'), f.includes('a'), f.includes('m'), f.includes('s'), f.includes('x'), accessNote(slug, f), indoor, !['campus', 'backstage'].includes(slug), su, cl, slug === 'campus' ? 'gate-north' : slug === 'backstage' ? null : slug]))!.id;
     for (const cp of slug === 'campus' ? ['North Gate', 'East Gate'] : [`${name} door`]) checkpoint[cp] = (await d.one('INSERT INTO checkpoints (festival_id, venue_id, name) VALUES ($1,$2,$3) RETURNING id', [fest, venue[slug], cp]))!.id;
   }
   const club: Record<string, string> = {};
@@ -121,7 +122,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
   await book({ club: 'resonance', venue: 'main-auditorium', title: 'Unplugged Finals', cat: 'Music', purpose: 'Acoustic finals with a seated audience', start: at(3, '10:00'), end: at(3, '12:00'), heads: 420, status: 'pending', needs: 'ams' });
   await book({ club: 'binary', venue: 'main-auditorium', title: 'Hackathon Showcase', cat: 'Technology', purpose: 'Finalist demos and prize giving', start: at(3, '11:00'), end: at(3, '13:00'), heads: 200, status: 'pending', needs: 'pam' });
   await book({ club: 'natya', venue: 'seminar-hall-b', title: 'Choreography Clinic', cat: 'Dance', purpose: 'Small group clinic', start: at(3, '09:00'), end: at(3, '10:30'), heads: 60, status: 'pending', needs: 'as' });
-  await book({ club: 'binary', venue: 'lecture-hall-101', title: 'Quantum Evening', cat: 'Technology', start: at(2, '11:00'), end: at(2, '12:30'), heads: 150, status: 'rejected', reason: 'G101 is already hosting Drawing the City at that time.' });
+  await book({ club: 'binary', venue: 'lecture-hall-101', title: 'Quantum Evening', cat: 'Technology', start: at(2, '11:00'), end: at(2, '12:30'), heads: 150, status: 'rejected', reason: 'F102 is already hosting Drawing the City at that time.' });
   await book({ club: 'resonance', venue: 'seminar-hall-a', title: 'Songwriters Round', cat: 'Music', start: at(3, '14:00'), end: at(3, '16:00'), heads: 90, status: 'draft' });
   await d.q(`INSERT INTO venue_maintenance (venue_id, start_time, end_time, reason, created_by) VALUES ($1,$2,$3,'Projector lamp replacement',$4)`, [venue['seminar-hall-b'], at(3, '15:00'), at(3, '18:00'), admin.id]);
 
@@ -200,7 +201,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
     for (let n = Math.floor(v[7] * share); n > 0 && k < on.length - 5; n--) await enter(on[k++], slug, `${v[1]} door`, plus(now, -r.int(2, 110)));
   }
   // The large dataset also fills the headline venue.
-  for (let n = Math.min(Math.floor(600 * 0.7), Math.floor((on.length - k) * 0.6)); o.attendees > 800 && n > 0; n--) await enter(on[k++], 'main-auditorium', 'Main Auditorium door', plus(now, -r.int(2, 40)));
+  for (let n = Math.min(Math.floor(1000 * 0.7), Math.floor((on.length - k) * 0.6)); o.attendees > 800 && n > 0; n--) await enter(on[k++], 'main-auditorium', 'Main Auditorium door', plus(now, -r.int(2, 40)));
 
   // ── Guests
   const ev = (t: string) => eventIds.find((e) => e.title === t)!;
