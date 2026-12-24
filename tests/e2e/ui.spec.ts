@@ -9,7 +9,7 @@ const ROUTES: Record<string, string[]> = {
   'rolls.vendor': ['/vendor', '/vendor/payments', '/vendor/sales', '/vendor/menu', '/vendor/stall'],
   security: ['/security', '/security/recent', '/security/occupancy', '/security/incidents'],
   guest: ['/guest'],
-  admin: ['/admin', '/admin/bookings', '/admin/calendar', '/admin/venues', '/admin/map', '/admin/guests', '/admin/passes', '/admin/scanner', '/admin/finance', '/admin/finance?tab=ledger', '/admin/finance?tab=refunds', '/admin/vendors', '/admin/users', '/admin/incidents', '/admin/announcements', '/admin/security', '/admin/audit', '/admin/festpulse', '/admin/demo', '/admin/settings', '/admin/notifications'],
+  admin: ['/admin', '/admin/bookings', '/admin/calendar', '/admin/venues', '/admin/map', '/admin/guests', '/admin/fest', '/admin/scanner', '/admin/finance', '/admin/finance?tab=ledger', '/admin/finance?tab=refunds', '/admin/vendors', '/admin/users', '/admin/incidents', '/admin/announcements', '/admin/security', '/admin/audit', '/admin/festpulse', '/admin/demo', '/admin/settings', '/admin/notifications'],
 };
 test.describe.configure({ mode: 'parallel' });
 const GROUPS = Object.entries(ROUTES).flatMap(([who, paths]) => Array.from({ length: Math.ceil(paths.length / 7) }, (_, i) => [who, paths.slice(i * 7, i * 7 + 7), i + 1] as const));

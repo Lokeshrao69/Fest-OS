@@ -33,8 +33,8 @@ describe('itinerary', () => {
 });
 describe('campus routing', () => {
   it('connects every building and stall to the gate, step-free except the upstairs seminar hall', () => {
-    expect(route('gate-north', 'seminar-hall-a')).not.toBeNull(); expect(route('gate-north', 'seminar-hall-a', true)).toBeNull();
-    for (const n of [...Object.keys(FOOTPRINTS).filter((x) => x !== 'seminar-hall-a'), 'stall-1', 'stall-2', 'stall-3', 'stall-4', 'stall-5', 'stall-6']) expect(route('gate-north', n, true), n).not.toBeNull();
+    expect(route('main-gate', 'seminar-hall-a')).not.toBeNull(); expect(route('main-gate', 'seminar-hall-a', true)).toBeNull();
+    for (const n of [...Object.keys(FOOTPRINTS).filter((x) => x !== 'seminar-hall-a'), 'stall-1', 'stall-2', 'stall-3', 'stall-4', 'stall-5', 'stall-6']) expect(route('main-gate', n, true), n).not.toBeNull();
   });
   it('finds routes and avoids steps on request', () => { expect(route('food-court', 'main-auditorium')!.minutes).toBeGreaterThan(0); const direct = route('main-auditorium', 'seminar-hall-b')!; const ramp = route('main-auditorium', 'seminar-hall-b', true)!; expect(ramp.metres).toBeGreaterThan(direct.metres); expect(route('food-court', 'nowhere')).toBeNull(); });
 });

@@ -27,7 +27,7 @@ test('C. invite a guest, accept, scan the pass, see the arrival', async ({ brows
   const admin = await as(browser, 'admin'); await admin.goto('/admin/guests'); await admin.getByRole('button', { name: 'Add guest' }).click(); await admin.getByLabel('Name', { exact: true }).fill('Ingrid Vale'); await admin.getByRole('dialog').getByRole('button', { name: 'Add guest' }).click();
   const row = admin.getByRole('row', { name: /Ingrid Vale/ }); await row.getByRole('button', { name: 'Create invitation' }).click(); const link = (await admin.getByTestId('invite-link').textContent())!; await admin.keyboard.press('Escape');
   const guest = await (await browser.newContext({ viewport: PHONE })).newPage(); await guest.goto(link); await expect(guest.getByRole('heading', { name: 'Ingrid, you are invited' })).toBeVisible(); await guest.getByRole('button', { name: 'Accept invitation' }).click(); await guest.getByText('Show the code as text').click(); const pass = (await guest.getByTestId('pass-code').textContent())!;
-  const guard = await as(browser, 'security', PHONE); await guard.getByLabel('Checkpoint').selectOption({ label: 'North Gate' }); await guard.getByLabel('Pass code').fill(pass); await guard.getByRole('button', { name: 'Submit' }).click(); await expect(guard.getByTestId('scan-result')).toContainText('Ingrid Vale');
+  const guard = await as(browser, 'security', PHONE); await guard.getByLabel('Entry point').selectOption({ label: 'Main Gate' }); await guard.getByLabel('Pass code').fill(pass); await guard.getByRole('button', { name: 'Submit' }).click(); await expect(guard.getByTestId('scan-result')).toContainText('Ingrid Vale');
   await guard.getByLabel('Pass code').fill(pass); await guard.getByRole('button', { name: 'Submit' }).click(); await expect(guard.getByTestId('scan-result')).toHaveClass(/bg-bad-fill/);
   await expect(row.getByText(/Arrived/)).toBeVisible(); await admin.goto('/admin'); await expect(admin.getByText('Guests arrived')).toBeVisible();
 });
@@ -51,4 +51,13 @@ test('F. a lost reply is recovered without a second charge', async ({ browser })
   await redeem(vendor, token); await expect(vendor.getByText('Payment not confirmed')).toBeVisible(); expect(await balance(aanya)).toBe(before - 7000);
   await vendor.getByRole('button', { name: 'Check payment' }).click(); await expect(vendor.getByText('Recovered from the server')).toBeVisible(); expect(await balance(aanya)).toBe(before - 7000);
   const admin = await as(browser, 'admin'); await admin.goto('/admin/finance'); await expect(admin.getByText('The books balance')).toBeVisible();
+});
+test('G. an organiser gives one person pit access and the same QR starts working there', async ({ browser }) => {
+  const kabir = await as(browser, 'kabir', PHONE); await kabir.goto('/app/pass'); await expect(kabir.getByRole('listitem').filter({ hasText: 'Library Lawns' })).toBeVisible(); await kabir.getByText('Show the code as text').click(); const code = (await kabir.getByTestId('pass-code').textContent())!;
+  const guard = await as(browser, 'security', PHONE); const scan = async () => { await guard.getByLabel('Pass code').fill(code); await guard.getByRole('button', { name: 'Submit' }).click(); };
+  await guard.getByLabel('Entry point').selectOption({ label: 'Pit' }); await scan(); await expect(guard.getByTestId('scan-result')).toContainText('No access to this area');
+  const admin = await as(browser, 'admin'); await admin.goto('/admin/fest'); await admin.getByLabel('Search people').fill('Kabir Malhotra'); await admin.getByRole('button', { name: 'Open Kabir Malhotra' }).click();
+  await admin.getByRole('checkbox', { name: 'Pit' }).check(); await admin.getByRole('button', { name: 'Save access' }).click(); await expect(admin.getByRole('dialog')).toBeHidden();
+  await expect(kabir.getByRole('listitem').filter({ hasText: 'Pit' })).toBeVisible(); // pushed, no reload
+  await scan(); await expect(guard.getByTestId('scan-result')).toContainText('entry approved'); await expect(admin.getByRole('row', { name: /Kabir Malhotra/ })).toContainText('Entered Pit');
 });

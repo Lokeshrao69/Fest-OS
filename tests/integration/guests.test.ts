@@ -34,37 +34,59 @@ describe('invitations', () => {
 describe('check-in', () => {
   it('admits a pass once under concurrent scans', async () => {
     const p = await person(w); const cred = passCredential(p.passId!, 1);
-    const rs = await Promise.all(Array.from({ length: 10 }, () => scanIn(guard, cred, 'gaming-arena'))); const results = rs.map((r) => r.body.data.result).sort();
-    expect(results.filter((r) => r === 'approved')).toHaveLength(1); expect(results.filter((r) => r === 'already_inside')).toHaveLength(9); expect(await occupancy('gaming-arena')).toBe(1);
+    const rs = await Promise.all(Array.from({ length: 10 }, () => scanIn(guard, cred, 'main-auditorium'))); const results = rs.map((r) => r.body.data.result).sort();
+    expect(results.filter((r) => r === 'approved')).toHaveLength(1); expect(results.filter((r) => r === 'already_inside')).toHaveLength(9); expect(await occupancy('main-auditorium')).toBe(1);
   });
   it('never exceeds capacity when many people arrive together', async () => {
-    await db.q('UPDATE venues SET capacity=5 WHERE id=$1', [w.venues['workshop-lab']]); const people = await Promise.all(Array.from({ length: 12 }, () => person(w)));
-    const rs = await Promise.all(people.map((p) => scanIn(guard, passCredential(p.passId!, 1), 'workshop-lab')));
-    expect(rs.filter((r) => r.body.data.result === 'approved')).toHaveLength(5); expect(rs.filter((r) => r.body.data.result === 'at_capacity')).toHaveLength(7); expect(await occupancy('workshop-lab')).toBe(5);
+    await db.q('UPDATE venues SET capacity=5 WHERE id=$1', [w.venues['library-lawns']]); const people = await Promise.all(Array.from({ length: 12 }, () => person(w)));
+    const rs = await Promise.all(people.map((p) => scanIn(guard, passCredential(p.passId!, 1), 'library-lawns')));
+    expect(rs.filter((r) => r.body.data.result === 'approved')).toHaveLength(5); expect(rs.filter((r) => r.body.data.result === 'at_capacity')).toHaveLength(7); expect(await occupancy('library-lawns')).toBe(5);
   });
   it('tracks exits, transfers and cumulative visits separately', async () => {
     const p = await person(w); const c = passCredential(p.passId!, 1); const r = async (x: ReturnType<typeof scanIn>) => (await x).body.data.result;
-    expect(await r(scanOut(guard, c, 'gaming-arena'))).toBe('not_inside');
-    expect(await r(scanIn(guard, c, 'campus'))).toBe('approved'); expect(await r(scanIn(guard, c, 'gaming-arena'))).toBe('approved'); expect(await r(scanIn(guard, c, 'food-court'))).toBe('approved');
-    expect([await occupancy('campus'), await occupancy('gaming-arena'), await occupancy('food-court')]).toEqual([1, 0, 1]);
-    expect(await r(scanOut(guard, c, 'campus'))).toBe('exit_recorded'); expect([await occupancy('campus'), await occupancy('food-court')]).toEqual([0, 0]);
-    const o = (await admin.get('/admin/occupancy')).body.data; for (const v of o) expect(v.occupancy).toBe(v.counted); expect(o.find((v: { name: string }) => v.name === 'Gaming Arena').visits).toBe(1);
+    expect(await r(scanOut(guard, c, 'main-auditorium'))).toBe('not_inside');
+    expect(await r(scanIn(guard, c, 'campus'))).toBe('approved'); expect(await r(scanIn(guard, c, 'main-auditorium'))).toBe('approved'); expect(await r(scanIn(guard, c, 'library-lawns'))).toBe('approved');
+    expect([await occupancy('campus'), await occupancy('main-auditorium'), await occupancy('library-lawns')]).toEqual([1, 0, 1]);
+    expect(await r(scanOut(guard, c, 'campus'))).toBe('exit_recorded'); expect([await occupancy('campus'), await occupancy('library-lawns')]).toEqual([0, 0]);
+    const o = (await admin.get('/admin/occupancy')).body.data; for (const v of o) expect(v.occupancy).toBe(v.counted); expect(o.find((v: { name: string }) => v.name === 'Main Auditorium').visits).toBe(1);
   });
   it('explains every refusal', async () => {
-    const p = await person(w); const c = passCredential(p.passId!, 1); const result = async (cred: string, v = 'gaming-arena') => (await scanIn(guard, cred, v)).body.data.result;
+    const p = await person(w); const c = passCredential(p.passId!, 1); const result = async (cred: string, v = 'main-auditorium') => (await scanIn(guard, cred, v)).body.data.result;
     expect(await result(c.slice(0, -2) + 'xx')).toBe('invalid'); expect(await result('hello world')).toBe('invalid'); expect(await result(c, 'backstage')).toBe('wrong_zone');
-    await admin.post(`/venues/${w.venues['gaming-arena']}/admissions`, { paused: true }).expect(200); expect(await result(c)).toBe('paused');
-    await admin.post(`/passes/${p.passId}/regenerate`).expect(200); expect(await result(c, 'food-court')).toBe('revoked'); expect(await result(passCredential(p.passId!, 2), 'food-court')).toBe('approved');
+    await admin.post(`/venues/${w.venues['main-auditorium']}/admissions`, { paused: true }).expect(200); expect(await result(c)).toBe('paused');
+    await admin.post(`/passes/${p.passId}/regenerate`).expect(200); expect(await result(c, 'library-lawns')).toBe('revoked'); expect(await result(passCredential(p.passId!, 2), 'library-lawns')).toBe('approved');
     await admin.post(`/passes/${p.passId}/revoke`).expect(200); expect(await result(passCredential(p.passId!, 2))).toBe('revoked');
-    const q = await person(w); await db.q(`UPDATE passes SET valid_from = now() - interval '2 days', valid_until = now() - interval '1 day' WHERE id=$1`, [q.passId]); expect(await result(passCredential(q.passId!, 1), 'food-court')).toBe('expired');
+    const q = await person(w); await db.q(`UPDATE passes SET valid_from = now() - interval '2 days', valid_until = now() - interval '1 day' WHERE id=$1`, [q.passId]); expect(await result(passCredential(q.passId!, 1), 'library-lawns')).toBe('expired');
     const other = await world(); const foreign = await person(other); expect(await result(passCredential(foreign.passId!, 1))).toBe('invalid');
   });
+  it('has exactly five entry points, and none at other venues', async () => {
+    expect((await guard.get('/checkpoints').expect(200)).body.data.map((c: { name: string }) => c.name).sort()).toEqual(['Artist Backstage', 'Auditorium', 'Library Lawns', 'Main Gate', 'Pit']);
+    const v = (await admin.post('/venues', { name: 'New Room', description: '', location: '', area: 'north', category: 'seminar', capacity: 10, hasProjector: false, hasAudio: false, hasMics: false, hasStage: false, accessible: false, accessibilityNotes: '', isIndoor: true, status: 'available', setupMinutes: 0, cleanupMinutes: 0 }).expect(201)).body.data;
+    expect((await db.one('SELECT count(*) AS n FROM checkpoints WHERE venue_id=$1', [v.id]))!.n).toBe(0);
+  });
+  it('opens an area for one person without a new code, and closes it again', async () => {
+    const p = await person(w); const other = await person(w); const c = passCredential(p.passId!, 1); const pit = async (cred: string) => (await scanIn(guard, cred, 'pit')).body.data;
+    expect(await pit(c)).toMatchObject({ result: 'wrong_zone', access: ['campus', 'auditorium', 'lawns'] });
+    await admin.put(`/passes/${p.passId}/access`, { zones: ['pit', 'campus'] }).expect(200); expect((await pit(c)).result).toBe('approved'); expect((await pit(passCredential(other.passId!, 1))).result).toBe('wrong_zone');
+    expect((await scanIn(guard, c, 'library-lawns')).body.data.result).toBe('wrong_zone');
+    await admin.put(`/passes/${p.passId}/access`, { zones: ['campus'] }).expect(200); expect((await scanOut(guard, c, 'pit')).body.data.result).toBe('exit_recorded'); expect((await pit(c)).result).toBe('wrong_zone');
+    await admin.put(`/passes/${p.passId}/access`, { zones: ['pit'] }).expect(400); await admin.put(`/passes/${p.passId}/access`, { zones: ['campus', 'roof'] }).expect(400);
+    const mine = await api(p); expect((await mine.get('/passes/me')).body.data.zones).toEqual(['campus']);
+  });
+  it('tracks where people are, for administrators of that festival only', async () => {
+    const [a, b, c] = await Promise.all([person(w), person(w), person(w)]); for (const p of [a, b]) await scanIn(guard, passCredential(p.passId!, 1), 'campus'); await scanIn(guard, passCredential(a.passId!, 1), 'library-lawns'); await scanOut(guard, passCredential(b.passId!, 1), 'campus');
+    const t = (await admin.get('/passes/tracker').expect(200)).body.data; expect(t.totals).toMatchObject({ arrived: 2, inside: 1 }); expect(t.points.map((x: { zone: string; occupancy: number; entries: number }) => [x.zone, x.occupancy, x.entries])).toEqual([['campus', 1, 2], ['auditorium', 0, 0], ['lawns', 1, 1], ['backstage', 0, 0], ['pit', 0, 0]]);
+    const ids = async (where: string) => (await admin.get(`/passes?type=attendee&where=${where}`).expect(200)).body.data.map((x: { id: string }) => x.id); expect(await ids('lawns')).toEqual([a.passId]); expect(await ids('inside')).toEqual([a.passId]); expect(await ids('left')).toEqual([b.passId]); expect(await ids('never')).toEqual([c.passId]);
+    expect((await admin.get(`/passes/${a.passId}/scans`).expect(200)).body.data.map((s: { checkpoint: string }) => s.checkpoint)).toEqual(['Library Lawns', 'Main Gate']);
+    for (const x of [guard, await api(w.clubs[0]), await api(a)]) { await x.get('/passes/tracker').expect(403); await x.get(`/passes/${a.passId}/scans`).expect(403); await x.put(`/passes/${a.passId}/access`, { zones: ['campus', 'pit'] }).expect(403); }
+    const rival = await api((await world()).operator); await rival.get(`/passes/${a.passId}/scans`).expect(404); await rival.put(`/passes/${a.passId}/access`, { zones: ['campus'] }).expect(404);
+  });
   it('limits security staff to assigned checkpoints', async () => {
-    const p = await person(w); await db.q('DELETE FROM checkpoint_assignments WHERE user_id=$1 AND checkpoint_id=$2', [w.guard.userId, w.checkpoints['gaming-arena']]);
-    await scanIn(guard, passCredential(p.passId!, 1), 'gaming-arena').expect(404);
+    const p = await person(w); await db.q('DELETE FROM checkpoint_assignments WHERE user_id=$1 AND checkpoint_id=$2', [w.guard.userId, w.checkpoints['main-auditorium']]);
+    await scanIn(guard, passCredential(p.passId!, 1), 'main-auditorium').expect(404);
   });
   it('raises one capacity warning per threshold', async () => {
-    await db.q('UPDATE venues SET capacity=10 WHERE id=$1', [w.venues['workshop-lab']]); for (let i = 0; i < 9; i++) await scanIn(guard, passCredential((await person(w)).passId!, 1), 'workshop-lab').expect(200);
+    await db.q('UPDATE venues SET capacity=10 WHERE id=$1', [w.venues['library-lawns']]); for (let i = 0; i < 9; i++) await scanIn(guard, passCredential((await person(w)).passId!, 1), 'library-lawns').expect(200);
     expect((await admin.get('/notifications')).body.data.items.map((n: { title: string }) => n.title)).toEqual(['Capacity warning', 'Venue filling up']);
   });
 });
