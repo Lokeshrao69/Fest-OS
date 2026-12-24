@@ -21,9 +21,9 @@ describe('booking workflow', () => {
     const id = await create(club, 10, 2); const alt = bookingBody(w, 14, 2);
     await admin.post(`/bookings/${id}/reject`, {}).expect(400);
     await admin.post(`/bookings/${id}/reject`, { reason: 'Exam next door', suggestedVenueId: w.venues['seminar-hall-a'], suggestedStart: alt.startTime, suggestedEnd: alt.endTime }).expect(200);
-    const b = (await club.get(`/bookings/${id}`)).body.data; expect(b).toMatchObject({ status: 'rejected', decisionReason: 'Exam next door', suggestedVenue: 'Seminar Hall A' });
+    const b = (await club.get(`/bookings/${id}`)).body.data; expect(b).toMatchObject({ status: 'rejected', decisionReason: 'Exam next door', suggestedVenue: 'Seminar Hall' });
     await club.post(`/bookings/${id}/apply-alternative`, { venueId: w.venues['seminar-hall-a'], startTime: alt.startTime, endTime: alt.endTime }).expect(200);
-    expect((await club.get(`/bookings/${id}`)).body.data).toMatchObject({ status: 'pending', venue: 'Seminar Hall A' });
+    expect((await club.get(`/bookings/${id}`)).body.data).toMatchObject({ status: 'pending', venue: 'Seminar Hall' });
   });
   it('validates capacity, interval and past dates on the server', async () => {
     expect((await club.post('/bookings', bookingBody(w, 10, 2, { headcount: 5000 })).expect(409)).body.error.code).toBe('OVER_CAPACITY');
@@ -46,7 +46,7 @@ describe('conflict prevention in PostgreSQL', () => {
     expect((await rival.get(`/bookings/${b}`)).body.data.status).toBe('pending');
   });
   it('allows back-to-back reservations once buffers are respected', async () => {
-    // Lecture Hall 101 keeps 10 minutes either side, so 10:00-11:00 blocks 09:50-11:10.
+    // G101 keeps 10 minutes either side, so 10:00-11:00 blocks 09:50-11:10.
     const a = await create(club, 10, 1); const touching = await create(rival, 11 + 20 / 60, 1); const tooClose = await create(rival, 11, 0.2);
     await admin.post(`/bookings/${a}/approve`).expect(200); await admin.post(`/bookings/${touching}/approve`).expect(200); await admin.post(`/bookings/${tooClose}/approve`).expect(409);
   });

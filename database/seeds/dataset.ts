@@ -6,17 +6,17 @@ import { FIRST, LAST, rng } from './names.ts';
 
 export const VENUES = [
   ['main-auditorium', 'Main Auditorium', 'Flagship hall with raked seating, full lighting rig and green rooms.', 'Beside the academic block', 'north', 'auditorium', 'general', 600, 'pamsx', true, 30, 30],
-  ['open-air-theatre', 'Rock Garden Stage', 'Open-air stage on the lawns inside the ring road.', 'Rock Garden', 'central', 'open_air', 'general', 900, 'amsx', false, 45, 30],
+  ['open-air-theatre', 'Amphitheatre', 'Open-air amphitheatre for concerts and headline acts.', 'South of the auditorium', 'north', 'open_air', 'general', 900, 'amsx', false, 45, 30],
   ['exhibition-hall', 'Exhibition Hall', 'Daylit gallery space with movable walls.', 'Academic block, auditorium side', 'north', 'exhibition', 'general', 250, 'pax', true, 30, 30],
-  ['lecture-hall-101', 'Lecture Hall 101', 'Tiered lecture theatre with dual projection.', 'Academic block, ground floor', 'north', 'lecture', 'general', 220, 'pamx', true, 10, 10],
-  ['seminar-hall-a', 'Seminar Hall A', 'Flat-floor hall with a small platform.', 'Academic block, east wing', 'north', 'seminar', 'general', 200, 'pamsx', true, 15, 15],
-  ['seminar-hall-b', 'Seminar Hall B', 'Compact seminar room, reached by a short flight of steps.', 'Academic block, east wing', 'north', 'seminar', 'general', 120, 'pam', true, 15, 15],
+  ['lecture-hall-101', 'G101', 'Tiered lecture theatre with dual projection.', 'Academic block, ground floor', 'north', 'lecture', 'general', 220, 'pamx', true, 10, 10],
+  ['seminar-hall-a', 'Seminar Hall', 'Flat-floor hall with a small platform.', 'Above the auditorium', 'north', 'seminar', 'general', 200, 'pamsx', true, 15, 15],
+  ['seminar-hall-b', 'Tutorial Room', 'Compact teaching room, reached by a short flight of steps.', 'Academic block, east wing', 'north', 'seminar', 'general', 120, 'pam', true, 15, 15],
   ['workshop-lab', 'Central Workshop', 'Benches, power at every seat and a projector.', 'West side, south of the auditorium', 'central', 'lab', 'workshop', 60, 'pax', true, 15, 15],
   ['gaming-arena', 'Gaming Arena', 'LAN stations, spectator stand and caster desk.', 'Student Activity Centre', 'south', 'arena', 'general', 120, 'pamx', true, 30, 15],
   ['sports-ground', 'Sports Ground', 'Floodlit field with boundary seating.', 'Beside the Student Activity Centre', 'south', 'sports', 'general', 1500, 'amx', false, 30, 30],
   ['food-court', 'Mess 1 Food Court', 'Shaded seating between the stalls, with a busker corner.', 'Outside Mess 1', 'south', 'food', 'general', 300, 'ax', false, 15, 15],
   ['backstage', 'Artist Backstage', 'Green rooms and artist holding area. Backstage passes only.', 'Behind Main Auditorium', 'north', 'auditorium', 'backstage', 60, 'ax', true, 0, 0],
-  ['campus', 'Campus', 'Whole-campus admission through the entry gates.', 'North Gate and East Gate', 'north', 'gate', 'general', 6000, 'x', false, 0, 0],
+  ['campus', 'Campus', 'Whole-campus admission through the entry gates.', 'North Gate, near the Hindu Temple, and East Gate', 'north', 'gate', 'general', 6000, 'x', false, 0, 0],
 ] as const;
 const CLUBS = [['resonance', 'Resonance Music Club', 'Music'], ['binary', 'Binary Society', 'Technology'], ['natya', 'Natya Dance Collective', 'Dance'], ['pixel', 'Pixel Gaming Guild', 'Gaming'], ['canvas', 'Canvas Arts Circle', 'Art'], ['launchpad', 'Launchpad E-Cell', 'Entrepreneurship']] as const;
 /** name, price in rupees, category, veg */
@@ -92,7 +92,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
   const kabir = await mk('kabir', 'Kabir Malhotra', 'attendee', { interests: ['Gaming', 'Comedy'] });
   const guard = await mk('security', 'Joseph Kurien', 'security');
   const artist = await mk('guest', 'Mira Solano', 'guest');
-  for (const cp of ['North Gate', 'East Gate', 'Main Auditorium door', 'Gaming Arena door', 'Rock Garden Stage door']) await d.q('INSERT INTO checkpoint_assignments VALUES ($1,$2)', [checkpoint[cp], guard.id]);
+  for (const cp of ['North Gate', 'East Gate', 'Main Auditorium door', 'Gaming Arena door', 'Amphitheatre door']) await d.q('INSERT INTO checkpoint_assignments VALUES ($1,$2)', [checkpoint[cp], guard.id]);
 
   // ── Programme: every event sits inside an approved booking, so the calendar and schedule agree.
   const eventIds: { id: string; start: Date; end: Date; venue: string; cap: number | null; cat: string; title: string }[] = [];
@@ -121,7 +121,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
   await book({ club: 'resonance', venue: 'main-auditorium', title: 'Unplugged Finals', cat: 'Music', purpose: 'Acoustic finals with a seated audience', start: at(3, '10:00'), end: at(3, '12:00'), heads: 420, status: 'pending', needs: 'ams' });
   await book({ club: 'binary', venue: 'main-auditorium', title: 'Hackathon Showcase', cat: 'Technology', purpose: 'Finalist demos and prize giving', start: at(3, '11:00'), end: at(3, '13:00'), heads: 200, status: 'pending', needs: 'pam' });
   await book({ club: 'natya', venue: 'seminar-hall-b', title: 'Choreography Clinic', cat: 'Dance', purpose: 'Small group clinic', start: at(3, '09:00'), end: at(3, '10:30'), heads: 60, status: 'pending', needs: 'as' });
-  await book({ club: 'binary', venue: 'lecture-hall-101', title: 'Quantum Evening', cat: 'Technology', start: at(2, '11:00'), end: at(2, '12:30'), heads: 150, status: 'rejected', reason: 'Lecture Hall 101 is already hosting Drawing the City at that time.' });
+  await book({ club: 'binary', venue: 'lecture-hall-101', title: 'Quantum Evening', cat: 'Technology', start: at(2, '11:00'), end: at(2, '12:30'), heads: 150, status: 'rejected', reason: 'G101 is already hosting Drawing the City at that time.' });
   await book({ club: 'resonance', venue: 'seminar-hall-a', title: 'Songwriters Round', cat: 'Music', start: at(3, '14:00'), end: at(3, '16:00'), heads: 90, status: 'draft' });
   await d.q(`INSERT INTO venue_maintenance (venue_id, start_time, end_time, reason, created_by) VALUES ($1,$2,$3,'Projector lamp replacement',$4)`, [venue['seminar-hall-b'], at(3, '15:00'), at(3, '18:00'), admin.id]);
 

@@ -7,12 +7,12 @@ const day = (n: number) => new Date(Date.now() + n * 86_400_000).toLocaleDateStr
 test('A. a club booking is approved and appears on the calendar', async ({ browser }) => {
   const club = await as(browser, 'music.club'); const admin = await as(browser, 'admin');
   await club.goto('/club/bookings/new'); await club.getByLabel('Event name').fill('Sunrise Ragas'); await club.getByLabel('Purpose').fill('Morning raga recital for students'); await club.getByLabel('Expected headcount').fill('80');
-  await club.getByLabel('Venue', { exact: true }).selectOption({ label: 'Seminar Hall A, up to 200' }); await club.getByLabel('Starts').fill(`${day(5)}T08:00`); await club.getByLabel('Ends').fill(`${day(5)}T09:00`);
+  await club.getByLabel('Venue', { exact: true }).selectOption({ label: 'Seminar Hall, up to 200' }); await club.getByLabel('Starts').fill(`${day(5)}T08:00`); await club.getByLabel('Ends').fill(`${day(5)}T09:00`);
   await expect(club.getByText('Free at that time')).toBeVisible(); await club.getByRole('button', { name: 'Send request' }).click(); await expect(club.getByRole('heading', { name: 'Sunrise Ragas' })).toBeVisible();
   await admin.goto('/admin/bookings'); await admin.getByRole('link', { name: 'Sunrise Ragas' }).click(); await admin.getByRole('button', { name: 'Approve' }).click(); await expect(admin.getByText('Approved', { exact: true }).first()).toBeVisible();
   await expect(club.getByText('Approved', { exact: true }).first()).toBeVisible(); // pushed over the socket, no reload
   await club.goto('/club/calendar'); await club.getByLabel('Date').fill(day(5)); await expect(club.getByRole('button', { name: /Sunrise Ragas/ })).toBeVisible();
-  await club.goto('/club/bookings/new'); await club.getByLabel('Venue', { exact: true }).selectOption({ label: 'Seminar Hall A, up to 200' }); await club.getByLabel('Starts').fill(`${day(5)}T08:30`); await club.getByLabel('Ends').fill(`${day(5)}T09:30`);
+  await club.goto('/club/bookings/new'); await club.getByLabel('Venue', { exact: true }).selectOption({ label: 'Seminar Hall, up to 200' }); await club.getByLabel('Starts').fill(`${day(5)}T08:30`); await club.getByLabel('Ends').fill(`${day(5)}T09:30`);
   await expect(club.getByText('This will not work as it is')).toBeVisible(); await club.getByRole('button', { name: 'Suggest venues' }).click(); await club.getByRole('button', { name: 'Use this' }).first().click(); await expect(club.getByText('Free at that time')).toBeVisible();
 });
 test('B. top up, order, authorise, redeem, and refuse a replay', async ({ browser }) => {
