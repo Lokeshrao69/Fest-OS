@@ -1,5 +1,5 @@
 import { can, cartTotal, formatPaise } from '@festos/shared';
-import { db, withTx } from '../../database/pool.ts';
+import { db, withTx, type Row, type Tx } from '../../database/pool.ts';
 import type { Actor } from '../../security/session.ts';
 import { randomToken, sha256, shortCode } from '../../security/tokens.ts';
 import { AppError, badRequest, conflict, forbidden, isPg, notFound } from '../../utilities/errors.ts';
@@ -12,23 +12,28 @@ const REQUEST_TTL_MIN = 15;
 export const stallOf = (a: Actor) => { if (!a.vendorIds[0]) throw forbidden('This account is not linked to a stall'); return a.vendorIds[0]; };
 
 // ───────── Vendor side: order + payment request ─────────
-/** Prices always come from the database; the client sends only item ids and quantities. */
-export const createOrder = (a: Actor, items: { itemId: string; quantity: number }[], key: string) => withTx((tx) => {
+type Line = { itemId: string; quantity: number };
+/** Creates the order and its payment request. Prices always come from the database; the client sends only item ids and quantities. */
+async function placeOrder(tx: Tx, a: Actor, vendorId: string, items: Line[], selfService: boolean) {
+  const v = await tx.one('SELECT status FROM vendors WHERE id = $1 AND festival_id = $2', [vendorId, a.festivalId]);
+  if (!v) throw notFound('Stall');
+  if (v.status !== 'open') throw conflict('STALL_CLOSED', selfService ? 'This stall is not taking orders right now' : v.status === 'suspended' ? 'The festival office has suspended this stall' : 'Open the stall before taking orders');
+  const merged = new Map<string, number>();
+  for (const i of items) merged.set(i.itemId, (merged.get(i.itemId) ?? 0) + i.quantity);
+  const menu = await tx.q('SELECT id, name, price_paise FROM vendor_items WHERE vendor_id = $1 AND id = ANY($2) AND available AND NOT archived', [vendorId, [...merged.keys()]]);
+  if (menu.length !== merged.size) throw conflict('ITEM_UNAVAILABLE', 'An item in this order is no longer on sale');
+  if ([...merged.values()].some((q) => q > 50)) throw badRequest('At most 50 of one item per order');
+  const total = cartTotal(menu.map((m) => ({ pricePaise: m.pricePaise, quantity: merged.get(m.id)! })));
+  const o = (await tx.one('INSERT INTO orders (festival_id, vendor_id, created_by, total_paise, self_service) VALUES ($1,$2,$3,$4,$5) RETURNING id', [a.festivalId, vendorId, a.userId, total, selfService]))!;
+  for (const m of menu) await tx.q('INSERT INTO order_items (order_id, item_id, name, unit_price_paise, quantity) VALUES ($1,$2,$3,$4,$5)', [o.id, m.id, m.name, m.pricePaise, merged.get(m.id)]);
+  return (await tx.one(`INSERT INTO payment_requests (festival_id, order_id, vendor_id, code, amount_paise, expires_at) VALUES ($1,$2,$3,$4,$5, now() + make_interval(mins => $6)) RETURNING *`, [a.festivalId, o.id, vendorId, shortCode(7), total, REQUEST_TTL_MIN]))!;
+}
+export const createOrder = (a: Actor, items: Line[], key: string) => withTx((tx) => {
   const vendorId = stallOf(a);
   return idempotent(tx, a, 'order', key, items, async () => {
-    const v = (await tx.one('SELECT status, name FROM vendors WHERE id = $1 AND festival_id = $2', [vendorId, a.festivalId]))!;
-    if (v.status !== 'open') throw conflict('STALL_CLOSED', v.status === 'suspended' ? 'The festival office has suspended this stall' : 'Open the stall before taking orders');
-    const merged = new Map<string, number>();
-    for (const i of items) merged.set(i.itemId, (merged.get(i.itemId) ?? 0) + i.quantity);
-    const menu = await tx.q('SELECT id, name, price_paise FROM vendor_items WHERE vendor_id = $1 AND id = ANY($2) AND available AND NOT archived', [vendorId, [...merged.keys()]]);
-    if (menu.length !== merged.size) throw conflict('ITEM_UNAVAILABLE', 'An item in this order is no longer on sale');
-    if ([...merged.values()].some((q) => q > 50)) throw badRequest('At most 50 of one item per order');
-    const total = cartTotal(menu.map((m) => ({ pricePaise: m.pricePaise, quantity: merged.get(m.id)! })));
-    const o = (await tx.one('INSERT INTO orders (festival_id, vendor_id, created_by, total_paise) VALUES ($1,$2,$3,$4) RETURNING id', [a.festivalId, vendorId, a.userId, total]))!;
-    for (const m of menu) await tx.q('INSERT INTO order_items (order_id, item_id, name, unit_price_paise, quantity) VALUES ($1,$2,$3,$4,$5)', [o.id, m.id, m.name, m.pricePaise, merged.get(m.id)]);
-    const pr = (await tx.one(`INSERT INTO payment_requests (festival_id, order_id, vendor_id, code, amount_paise, expires_at) VALUES ($1,$2,$3,$4,$5, now() + make_interval(mins => $6)) RETURNING id, code, expires_at`, [a.festivalId, o.id, vendorId, shortCode(7), total, REQUEST_TTL_MIN]))!;
+    const pr = await placeOrder(tx, a, vendorId, items, false);
     tx.afterCommit(() => emit(rooms.vendor(vendorId), 'orders'));
-    return { orderId: o.id as string, requestId: pr.id as string, code: pr.code as string, totalPaise: total, expiresAt: new Date(pr.expiresAt).toISOString() };
+    return { orderId: pr.orderId as string, requestId: pr.id as string, code: pr.code as string, totalPaise: pr.amountPaise as number, expiresAt: new Date(pr.expiresAt).toISOString() };
   });
 });
 /** The authoritative answer to "did it go through?", used after any lost response. */
@@ -62,8 +67,8 @@ export async function reviewRequest(a: Actor, code: string) {
   if (r.payerId && r.payerId !== a.userId) throw conflict('CLAIMED', 'Another attendee is already paying for this order');
   return r;
 }
-/** Issues a single-use token bound to this order, stall, payer and amount. Any earlier token for the order stops working. */
-export const authorise = (a: Actor, requestId: string) => withTx(async (tx) => {
+/** Locks an order's payment request and checks that this attendee can still pay it. */
+async function payable(tx: Tx, a: Actor, requestId: string) {
   const r = await tx.one('SELECT r.*, r.expires_at < now() AS lapsed, f.token_ttl_seconds FROM payment_requests r JOIN festivals f ON f.id = r.festival_id WHERE r.id = $1 AND r.festival_id = $2 FOR UPDATE OF r', [requestId, a.festivalId]);
   if (!r) throw notFound('Payment request');
   if (r.payerId && r.payerId !== a.userId) throw conflict('CLAIMED', 'Another attendee is already paying for this order');
@@ -72,8 +77,13 @@ export const authorise = (a: Actor, requestId: string) => withTx(async (tx) => {
   if (r.lapsed) throw new AppError(410, 'REQUEST_EXPIRED', 'This order expired. Ask the stall to create it again.');
   const w = await tx.one(`SELECT balance_paise FROM ledger_accounts WHERE festival_id = $1 AND user_id = $2 AND kind = 'attendee_wallet'`, [a.festivalId, a.userId]);
   if (!w) throw forbidden('This account has no wallet');
-  // Early, friendly check only. The binding check happens under lock at redemption.
+  // Early, friendly check only. The binding check happens under lock when the money moves.
   if (w.balancePaise < r.amountPaise) throw new AppError(402, 'INSUFFICIENT_FUNDS', `You need ${formatPaise(r.amountPaise - w.balancePaise)} more in your wallet`);
+  return r;
+}
+/** Issues a single-use token bound to this order, stall, payer and amount. Any earlier token for the order stops working. */
+export const authorise = (a: Actor, requestId: string) => withTx(async (tx) => {
+  const r = await payable(tx, a, requestId);
   await tx.q(`UPDATE payment_tokens SET status='revoked' WHERE request_id=$1 AND status='active'`, [requestId]);
   const token = randomToken();
   const t = (await tx.one(`INSERT INTO payment_tokens (token_hash, request_id, user_id, vendor_id, amount_paise, expires_at) VALUES ($1,$2,$3,$4,$5, now() + make_interval(secs => $6)) RETURNING id, expires_at`, [sha256(token), requestId, a.userId, r.vendorId, r.amountPaise, r.tokenTtlSeconds]))!;
@@ -91,8 +101,48 @@ export const withdraw = (a: Actor, requestId: string) => withTx(async (tx) => {
   return { id: requestId };
 });
 
-// ───────── Redemption ─────────
+// ───────── Moving the money ─────────
 export interface Redemption { paymentId: string; orderId: string; amountPaise: number; paidAt: string }
+/** The one place a payment happens: wallet down, stall up, receipt written, order paid. The caller holds the lock on the request. */
+async function settle(tx: Tx, a: Actor, r: Row, payerId: string, tokenId: string | null): Promise<Redemption> {
+  const stall = (await tx.one('SELECT name FROM vendors WHERE id = $1', [r.vendorId]))!;
+  const ledgerId = await postLedger(tx, { festivalId: a.festivalId, kind: 'payment', description: stall.name, createdBy: a.userId, amountPaise: r.amountPaise,
+    fromAccount: await accountId(tx, a.festivalId, 'attendee_wallet', payerId), toAccount: await accountId(tx, a.festivalId, 'vendor_proceeds', r.vendorId) });
+  const p = (await tx.one('INSERT INTO payments (festival_id, order_id, request_id, token_id, ledger_transaction_id, payer_id, vendor_id, amount_paise) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id, created_at', [a.festivalId, r.orderId, r.id, tokenId, ledgerId, payerId, r.vendorId, r.amountPaise]))!;
+  await tx.q(`UPDATE payment_requests SET status='completed', payer_id=$2 WHERE id=$1`, [r.id, payerId]);
+  await tx.q(`UPDATE orders SET status='paid', paid_at=now() WHERE id=$1`, [r.orderId]);
+  await activity(tx, a.festivalId, 'payment', `${formatPaise(r.amountPaise)} paid at ${stall.name}`, 'good', r.amountPaise);
+  tx.afterCommit(() => { emit([rooms.user(payerId), rooms.vendor(r.vendorId)], 'payments', { orderId: r.orderId }); emit(rooms.ops(a.festivalId), 'overview'); });
+  return { paymentId: p.id, orderId: r.orderId, amountPaise: r.amountPaise, paidAt: new Date(p.createdAt).toISOString() };
+}
+
+// ───────── Scan and pay, from the attendee's phone ─────────
+/** Stall QR: the attendee picks items and pays in one step. Nothing is created unless the money moves. */
+export const payStall = (a: Actor, input: { vendorId: string; items: Line[]; totalPaise: number }, key: string) => withTx((tx) => idempotent(tx, a, 'pay', key, input, async () => {
+  const r = await placeOrder(tx, a, input.vendorId, input.items, true);
+  // They agreed to the total on their screen, so a price edited in the meantime must not be charged silently.
+  if (r.amountPaise !== input.totalPaise) throw conflict('PRICE_CHANGED', `The price changed to ${formatPaise(r.amountPaise)}. You have not been charged.`);
+  return { ...(await settle(tx, a, r, a.userId, null)), code: r.code as string };
+}));
+/** Order QR: the stall rang it up, the attendee checks it and pays. Any code issued for the same order stops working. */
+export const payRequest = (a: Actor, requestId: string, key: string) => withTx((tx) => idempotent(tx, a, 'pay', key, { requestId }, async () => {
+  const r = await payable(tx, a, requestId);
+  await tx.q(`UPDATE payment_tokens SET status='revoked' WHERE request_id=$1 AND status='active'`, [requestId]);
+  return { ...(await settle(tx, a, r, a.userId, null)), code: r.code as string };
+}));
+/** Paid orders the stall has not handed over yet, oldest first. */
+export const waitingOrders = (a: Actor) => db.q(`SELECT o.id, o.total_paise, o.paid_at, r.code, split_part(u.full_name, ' ', 1) AS payer,
+    (SELECT json_agg(json_build_object('name', i.name, 'quantity', i.quantity) ORDER BY i.name) FROM order_items i WHERE i.order_id = o.id) AS items
+  FROM orders o JOIN payment_requests r ON r.order_id = o.id JOIN payments p ON p.order_id = o.id JOIN users u ON u.id = p.payer_id
+  WHERE o.vendor_id = $1 AND o.self_service AND o.status = 'paid' AND o.served_at IS NULL AND p.refunded_paise < p.amount_paise ORDER BY o.paid_at, o.id LIMIT 100`, [stallOf(a)]);
+export async function handOver(a: Actor, id: string) {
+  const o = await db.one(`UPDATE orders SET served_at = coalesce(served_at, now()) WHERE id = $1 AND vendor_id = $2 AND self_service AND status = 'paid' RETURNING id`, [id, stallOf(a)]);
+  if (!o) throw notFound('Order');
+  emit(rooms.vendor(stallOf(a)), 'orders');
+  return o;
+}
+
+// ───────── Redemption ─────────
 /**
  * Atomic redemption. Order of work: idempotency key, lock request, lock token, validate, lock accounts, move money,
  * record payment, consume token, commit. Three layers stop a double charge: the row locks here, the UNIQUE keys on
@@ -113,16 +163,8 @@ export async function redeem(a: Actor, input: { token: string; orderId: string; 
       if (t.status === 'revoked') throw conflict('TOKEN_REVOKED', 'The attendee replaced or withdrew this code');
       if (t.lapsed) throw new AppError(410, 'TOKEN_EXPIRED', 'This payment code expired. Ask the attendee for a new one.');
       if (r.orderId !== input.orderId || t.amountPaise !== input.amountPaise || r.amountPaise !== t.amountPaise) throw conflict('AMOUNT_MISMATCH', 'This code was authorised for a different order or amount');
-      const stall = (await tx.one('SELECT name FROM vendors WHERE id = $1', [vendorId]))!;
-      const ledgerId = await postLedger(tx, { festivalId: a.festivalId, kind: 'payment', description: stall.name, createdBy: a.userId, amountPaise: t.amountPaise,
-        fromAccount: await accountId(tx, a.festivalId, 'attendee_wallet', t.userId), toAccount: await accountId(tx, a.festivalId, 'vendor_proceeds', vendorId) });
-      const p = (await tx.one('INSERT INTO payments (festival_id, order_id, request_id, token_id, ledger_transaction_id, payer_id, vendor_id, amount_paise) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id, created_at', [a.festivalId, r.orderId, r.id, t.id, ledgerId, t.userId, vendorId, t.amountPaise]))!;
       await tx.q(`UPDATE payment_tokens SET status='consumed', consumed_at=now() WHERE id=$1`, [t.id]);
-      await tx.q(`UPDATE payment_requests SET status='completed' WHERE id=$1`, [r.id]);
-      await tx.q(`UPDATE orders SET status='paid', paid_at=now() WHERE id=$1`, [r.orderId]);
-      await activity(tx, a.festivalId, 'payment', `${formatPaise(t.amountPaise)} paid at ${stall.name}`, 'good', t.amountPaise);
-      tx.afterCommit(() => { emit([rooms.user(t.userId), rooms.vendor(vendorId)], 'payments', { orderId: r.orderId }); emit(rooms.ops(a.festivalId), 'overview'); });
-      return { paymentId: p.id, orderId: r.orderId, amountPaise: t.amountPaise, paidAt: new Date(p.createdAt).toISOString() };
+      return settle(tx, a, r, t.userId, t.id);
     }));
     await record(result.replayed ? 'replayed_original' : 'success');
     return result;

@@ -38,6 +38,8 @@ export const eventSchema = z.object({
 
 export const topupSchema = z.object({ amountPaise: z.int().min(1000, 'Minimum ₹10').max(1_000_000, 'Maximum ₹10,000') });
 export const orderSchema = z.object({ items: z.array(z.object({ itemId: uuid, quantity: z.int().min(1).max(50) })).min(1).max(30) });
+/** `totalPaise` is what the attendee saw. The server prices the order itself and refuses if the two differ. */
+export const payStallSchema = orderSchema.extend({ vendorId: uuid, totalPaise: z.int().positive() });
 export const redeemSchema = z.object({ token: z.string().min(8).max(200), orderId: uuid, amountPaise: z.int().positive() });
 export const refundSchema = z.object({ paymentId: uuid, amountPaise: z.int().positive(), reason: text(300, 3) });
 export const itemSchema = z.object({ name: text(60, 2), category: text(40, 2), pricePaise: z.int().min(100).max(1_000_000), isVeg: z.boolean(), available: z.boolean() });
