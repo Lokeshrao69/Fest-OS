@@ -18,7 +18,7 @@ Set up as in [DEMO_GUIDE.md](DEMO_GUIDE.md): Nandini (admin) in window 1, Vikram
 
 *Vikram's request is ready. Nandini approves it. Then approve Unplugged Finals and try Hackathon Showcase.*
 
-> "Approving a clash is not blocked by an if-statement. PostgreSQL itself refuses two overlapping reservations, setup and cleanup time included. And instead of a dead end, the club gets alternatives, each with its reason."
+> "Approving a clash is not blocked by an if-statement. PostgreSQL itself refuses two overlapping reservations, setup and cleanup time included. And instead of a dead end, we get alternatives, each with its reason, ready to send to the club."
 
 ### 1:45–2:30: Money
 

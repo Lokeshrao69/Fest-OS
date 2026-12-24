@@ -23,13 +23,13 @@ The same stories are in the app under **Demo guide** at `/admin/demo`, with link
 
 ## 1. Room booking
 
-1. Vikram: **Bookings → New**, choose the Main Auditorium and a free time. The form checks availability as you type. Submit.
+1. Vikram: **Request a venue**, choose the Main Auditorium and a free time. The form checks availability as you type. Submit.
 2. Nandini: **Booking requests**, open it, approve. It appears on the calendar.
 3. Leela: request the same time. The form reports the clash and offers alternatives.
 
 ## 2. Double spending
 
-1. Aanya: **Wallet → Add money**, ₹500, choose the successful outcome.
+1. Aanya: **Wallet → Top up**, ₹500, **Approve demo payment**.
 2. Imran: sell one Paneer Kathi Roll, ₹120. The terminal shows a code.
 3. Aanya: enter the code, check the amount, authorise.
 4. Imran: scan Aanya's QR or enter the code. Paid. Aanya has ₹380.
@@ -47,7 +47,7 @@ The same stories are in the app under **Demo guide** at `/admin/demo`, with link
 
 1. Nandini: **FestPulse → Auditorium near capacity → Start**, then **Watch in the command centre**.
 2. The hall turns amber, then red, and entries are refused at capacity.
-3. **Map → Main Auditorium → Pause admissions**. The map lists roomier places to go.
+3. **Map → Main Auditorium → Pause admissions**. Attendees see it paused, and **Less crowded right now** suggests other events.
 4. A banner marks everything as simulated. **Reset** removes it without touching AURA.
 
 ## 5. Network failure
