@@ -61,3 +61,7 @@ test('G. an organiser gives one person pit access and the same QR starts working
   await expect(kabir.getByRole('listitem').filter({ hasText: 'Pit' })).toBeVisible(); // pushed, no reload
   await scan(); await expect(guard.getByTestId('scan-result')).toContainText('entry approved'); await expect(admin.getByRole('row', { name: /Kabir Malhotra/ })).toContainText('Entered Pit');
 });
+test('H. a wallet pays for event entry at the event counter', async ({ browser }) => {
+  const aanya = await as(browser, 'aanya', PHONE); const counter = await as(browser, 'event.vendor'); await topUp(aanya, '200'); await expect.poll(() => balance(aanya)).toBeGreaterThanOrEqual(15_000); const before = await balance(aanya);
+  await redeem(counter, await sell(counter, aanya, 'Rocket Cup Team Entry')); await expect(counter.getByText('Paid ₹150')).toBeVisible(); expect(await balance(aanya)).toBe(before - 15_000);
+});
