@@ -10,7 +10,7 @@ import { emit, rooms } from '../../realtime/io.ts';
 
 export const venueRoutes = Router();
 const COLS = `v.id, v.slug, v.name, v.description, v.location, v.area, v.category, v.zone, v.capacity, v.has_projector, v.has_audio, v.has_mics, v.has_stage, v.accessible, v.accessibility_notes, v.is_indoor, v.bookable, v.status, v.setup_minutes, v.cleanup_minutes, v.admissions_paused, v.occupancy, v.map_node`;
-venueRoutes.get('/', h((req) => db.q(`SELECT ${COLS} FROM venues v WHERE v.festival_id = $1 ORDER BY v.bookable DESC, v.capacity DESC`, [me(req).festivalId])));
+venueRoutes.get('/', h((req) => db.q(`SELECT ${COLS} FROM venues v WHERE v.festival_id = $1 ORDER BY v.bookable DESC, v.capacity DESC, v.name`, [me(req).festivalId])));
 
 const range = z.object({ from: z.iso.datetime({ offset: true }), to: z.iso.datetime({ offset: true }) }).refine((r) => Date.parse(r.to) - Date.parse(r.from) <= 62 * 86_400_000, 'Range too large');
 /** Busy blocks for calendars. Other clubs' requests show only as "Reserved", without details. */
