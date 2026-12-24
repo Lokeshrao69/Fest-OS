@@ -22,9 +22,9 @@ Set up as in [DEMO_GUIDE.md](DEMO_GUIDE.md): Lokesh (admin) in window 1, Vikram 
 
 ### 1:45–2:30: Money
 
-*Imran sells a ₹120 roll. Aanya authorises. Imran submits. ₹500 becomes ₹380. Then Attack lab → Double spending.*
+*Aanya scans Imran's stall QR, adds a ₹120 roll and pays. ₹500 becomes ₹380 and the order lands on Imran's screen. Then Attack lab → Double spending.*
 
-> "Now we attack it. Many terminals send the same code at the same moment. One charge. The code is consumed, the money moves and the receipt is written in one transaction, so there is no gap to slip through. If the reply gets lost, retrying returns the same receipt."
+> "One scan, one tap, and the stall has the order. Stalls can also scan a one-time code, so now we attack that. Many terminals send the same code at the same moment. One charge. The code is consumed, the money moves and the receipt is written in one transaction, so there is no gap to slip through. If the reply gets lost, retrying returns the same receipt."
 
 ### 2:30–3:00: Guests
 

@@ -27,7 +27,7 @@ Festivals for thousands of people are still run on spreadsheets, group chats and
 |---|---|
 | Roles and login | Nine roles: administrator, SU President, SU Gen Sec, SU Cult Sec, Club President, vendor, security, attendee, guest. Each has its own workspace and server-side permissions |
 | Room booking | Club: **Venue calendar**, **Request a venue**. Admin: **Booking requests**. Purpose, time, headcount and requirements included |
-| Coupons and wallet | Attendee: **Wallet**. Top up, balance, history, and one-time QR codes redeemed at food stalls and at the event counter |
+| Coupons and wallet | Attendee: **Wallet**. Top up, scan a stall's QR, choose items and pay in one tap. The order appears on the stall's screen. Stalls can also ring up an order or scan a one-time code |
 | Guest management | **Guests**: invitations, schedule, travel and stay details. **Scanner**: QR check-in |
 | Admin dashboard | **Command centre**: bookings, sales, footfall and pending approvals, live |
 | Beyond the brief | **Fest** tracker, **FestPulse** rehearsal, **Attack lab**, campus map with routes, offline schedule |
@@ -37,11 +37,12 @@ Festivals for thousands of people are still run on spreadsheets, group chats and
 | | |
 |---|---|
 | ![Attack lab](docs/screenshots/attack-lab.png) | ![Booking conflict](docs/screenshots/booking-conflict.png) |
-| ![Vendor checkout](docs/screenshots/vendor-checkout.png) | ![FestPulse](docs/screenshots/festpulse.png) |
+| ![Paid orders at a stall](docs/screenshots/vendor-orders.png) | ![FestPulse](docs/screenshots/festpulse.png) |
 
 <p>
 <img src="docs/screenshots/attendee-home.png" width="24%" alt="Attendee home">
 <img src="docs/screenshots/attendee-plan.png" width="24%" alt="Attendee plan">
+<img src="docs/screenshots/attendee-stall.png" width="24%" alt="Ordering at a stall">
 <img src="docs/screenshots/attendee-wallet.png" width="24%" alt="Attendee wallet">
 <img src="docs/screenshots/attendee-pass.png" width="24%" alt="Attendee pass">
 </p>
@@ -134,11 +135,12 @@ One process serves everything from one origin. Live messages say only *what* cha
 
 Measured on one laptop on 24 December 2026. Details and caveats are in [TEST_RESULTS.md](docs/TEST_RESULTS.md).
 
-- 138 unit and integration tests and 29 browser tests pass.
+- 143 unit and integration tests and 31 browser tests pass.
 - 20 payment codes sent 20 times each at once: 400 requests, **20 charges**.
 - 200 approvals for 40 contested slots: **40 approved**, no overlaps.
 - 60 passes scanned 5 times each at once: **60 admissions**.
-- Mixed traffic from 60 clients: 1,170 requests a second, median 27 ms, p95 84 ms, no errors.
+- Mixed traffic from 60 clients: 611 requests a second, median 52 ms, p95 160 ms, no errors.
+- Scan and pay with 25 clients at once: median 64 ms, p95 144 ms. No basket was charged twice.
 
 Ten thousand simultaneous users was not tested and is not claimed.
 

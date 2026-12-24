@@ -13,6 +13,7 @@
 
 - **Money is simulated.** There is no payment gateway and no payout to stalls.
 - **Nothing is sent by email or SMS.** Staff hand over invitation and reset links. Notifications appear inside the app only.
+- **A swapped stall QR would send money to the wrong stall.** The attendee sees the stall's name before paying, and refunds need approval. Stalls should keep the printed QR in view.
 - **No offline payments or entry.** Both need the server.
 - **Each person has one QR for the whole fest.** A screenshot works for whoever arrives first, so staff match the name. A stolen QR can be replaced.
 - **Stages admit an audience pass once per fest day** (6 am to 6 am): Auditorium, Library Lawns and Pit. Someone who steps out needs the festival office to allow one more entry. Performers, volunteers and other working passes can come and go, and so can everyone at the Main Gate.

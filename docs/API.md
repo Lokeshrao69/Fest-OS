@@ -66,6 +66,9 @@ Base path `/api/v1`. JSON in and out.
 | `POST /wallet/topups` 🔁, `POST /wallet/topups/:id/confirm` | Attendee. `outcome`: success, failure or cancel |
 | `POST /vendor/orders` 🔁, `GET /vendor/orders/:id`, `POST /vendor/orders/:id/cancel` | Vendor |
 | `GET /payment-requests/:code`, `POST /payment-requests/:id/authorise`, `/withdraw` | Attendee. Authorise returns the one-time token |
+| `POST /payments/stall` 🔁 | Attendee. `{ vendorId, items, totalPaise }`: order and pay in one step |
+| `POST /payment-requests/:id/pay` 🔁 | Attendee. Pays an order the stall rang up |
+| `GET /vendor/orders/waiting`, `POST /vendor/orders/:id/hand-over` | Vendor. Paid orders not handed over yet |
 | `POST /payments/redeem` 🔁 | Vendor. `{ token, orderId, amountPaise }` |
 | `GET /payments/:id` | Payer, stall, admin |
 | `GET /refunds`, `POST /refunds` | Vendor, admin; vendor requests |

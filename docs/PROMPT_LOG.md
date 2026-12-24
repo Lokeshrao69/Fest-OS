@@ -2791,3 +2791,7 @@ Sent with the text of the hackathon brief (mandatory baseline, deliverables, jud
 ## Prompt 12 (2026-12-24): SU roles and single entry
 
 > add a SU president role,SU Gen Sec Role, SU Cult Sec Role and there is no club organisers, they are club Presidents. and yep this is super good, also the QR every person has will be having access to places, there is no need to generate Qrs again and again, also the Qr will be working only once to places like Main Stage, Auditorium to avoid people to go multiple entries
+
+## Prompt 13 (2026-12-24): scan and pay
+
+> so these attendees will be having money topped up in their account right, when they want to pay for a food vendor, they need to just scan the qr of the food stall, the money gets instantly deducted from the attendee to vendor in a split second also the details of the order shows up on vendor screen.

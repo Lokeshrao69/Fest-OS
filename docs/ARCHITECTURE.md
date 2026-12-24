@@ -127,7 +127,13 @@ sequenceDiagram
 
 The service never asks "is this free?" first, because that check would itself be a race. The advisory lock exists only to queue competing approvals and avoid deadlock retries. Without it the exclusion constraint gives the same result, and a test proves that by bypassing the application.
 
-## Wallet redemption
+## Paying a stall
+
+The usual way is one request from the attendee's phone. They scan the stall's fixed QR, choose items and press Pay. `POST /payments/stall` creates the order, moves the money and writes the receipt in one transaction, then the stall's screen is told to refresh. The server prices the order itself and refuses if the total differs from the one the attendee saw. If the reply is lost, the same idempotency key returns the same payment. An order the stall rang up is paid the same way through `POST /payment-requests/:id/pay`.
+
+The stall's QR holds only a link to its menu, so copying it is harmless. All three ways to pay end in the same `settle` function.
+
+## One-time codes, scanned by the stall
 
 ```mermaid
 sequenceDiagram

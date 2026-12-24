@@ -31,12 +31,19 @@ The same stories are in the app under **Demo guide** at `/admin/demo`, with link
 2. Lokesh: **Booking requests**, open it, approve. It appears on the calendar.
 3. Leela: request the same time. The form reports the clash and offers alternatives.
 
-## 2. Double spending
+## 2. Scan and pay
 
-1. Aanya: **Wallet → Top up**, ₹500, **Approve demo payment**.
+1. Imran: **Stall** shows the stall's QR, ready to print. It holds this site's address, so print it after hosting. Go back to **Sell**.
+2. Aanya: **Wallet → Top up**, ₹500, **Approve demo payment**. Then **Pay a stall**, scan the QR (or type `S2`).
+3. Aanya: add a Paneer Kathi Roll, **Pay ₹120**. The wallet drops at once.
+4. Imran's screen shows the order with its number, items and first name. **Handed over** clears it.
+
+### Double spending
+
+1. Aanya: top up again if needed.
 2. Imran: sell one Paneer Kathi Roll, ₹120. The terminal shows a code.
-3. Aanya: enter the code, check the amount, authorise.
-4. Imran: scan Aanya's QR or enter the code. Paid. Aanya has ₹380.
+3. Aanya: enter the code, check the amount, **Show a code for the stall to scan**. (**Pay** would settle it at once.)
+4. Imran: scan Aanya's QR or enter the code. Paid. Aanya has ₹120 less.
 5. Imran: submit the same code again. Refused.
 6. The same code works at events: sign in as `event.vendor` and sell a **Rocket Cup Team Entry**.
 7. Lokesh: **Security → Attack lab → Double spending**. Real simultaneous requests: one succeeds. Then **Finance → Reconcile**.

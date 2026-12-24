@@ -22,7 +22,7 @@ Operational rows carry a `festival_id`. Composite foreign keys such as `(venue_i
 | Booking | draft → pending → approved → completed, or rejected / cancelled |
 | Payment request | awaiting → authorised → completed, or cancelled |
 | Payment token | active → consumed, or revoked. At most one active per request |
-| Order | open → paid, or cancelled |
+| Order | open → paid, or cancelled. Orders placed by the attendee also get `served_at` when handed over |
 | Top-up | pending → succeeded / failed / cancelled |
 | Refund | requested → approved / rejected |
 | Invitation | draft → invited → accepted / declined, or cancelled |
@@ -62,7 +62,7 @@ What the database enforces:
 2. **Transactions balance.** A deferred trigger checks at `COMMIT` that entries sum to zero and that there are at least two.
 3. **Wallets and stalls cannot go negative.**
 4. **History is append-only.** Updates and deletes on entries raise an error. Refunds are new transactions.
-5. **One payment per order, per request, per token and per ledger transaction,** each by a unique constraint.
+5. **One payment per order, per request, per one-time token (if one was used) and per ledger transaction,** each by a unique constraint.
 
 ### Check it yourself
 
