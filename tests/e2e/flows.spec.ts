@@ -65,3 +65,9 @@ test('H. a wallet pays for event entry at the event counter', async ({ browser }
   const aanya = await as(browser, 'aanya', PHONE); const counter = await as(browser, 'event.vendor'); await topUp(aanya, '200'); await expect.poll(() => balance(aanya)).toBeGreaterThanOrEqual(15_000); const before = await balance(aanya);
   await redeem(counter, await sell(counter, aanya, 'Rocket Cup Team Entry')); await expect(counter.getByText('Paid ₹150')).toBeVisible(); expect(await balance(aanya)).toBe(before - 15_000);
 });
+test('I. a club sets BST and everyone sees it at the top at once', async ({ browser }) => {
+  const [aanya, guard, vendor, guest, club] = await Promise.all([as(browser, 'aanya', PHONE), as(browser, 'security', PHONE), as(browser, 'rolls.vendor'), as(browser, 'guest', PHONE), as(browser, 'music.club')]);
+  for (const p of [aanya, guard, vendor, guest]) { await expect(p.getByTestId('bst')).toBeVisible(); await expect(p.getByRole('button', { name: 'Set BST' })).toHaveCount(0); }
+  await club.getByRole('button', { name: 'Set BST' }).click(); await club.getByLabel('Minutes late').fill('75'); await club.getByRole('button', { name: 'Save BST' }).click();
+  for (const p of [club, aanya, guard, vendor, guest]) await expect(p.getByTestId('bst')).toHaveText('BST +1 h 15 min');
+});

@@ -91,6 +91,16 @@ describe('check-in', () => {
   });
 });
 describe('operations', () => {
+  it('lets the admin and clubs set BST, shows it to every role, and drops it after 12 hours', async () => {
+    const p = await api(await person(w)); const club = await api(w.clubs[0]); const vendor = await api(w.stalls[0].actor); const bst = async (c: Api) => (await c.get('/bst').expect(200)).body.data;
+    expect((await bst(p)).minutes).toBeNull(); await club.put('/bst', { minutes: 40 }).expect(200);
+    for (const c of [p, club, vendor, guard, admin]) expect(await bst(c)).toMatchObject({ minutes: 40, setBy: expect.stringContaining('(sim)') });
+    for (const c of [p, vendor, guard]) await c.put('/bst', { minutes: 0 }).expect(403);
+    for (const minutes of [-5, 601, 1.5, '10']) await admin.put('/bst', { minutes }).expect(400);
+    await admin.put('/bst', { minutes: 0 }).expect(200); expect(await bst(p)).toMatchObject({ minutes: 0, setBy: 'Organisers' });
+    expect((await (await api((await world()).operator)).get('/bst')).body.data.minutes).toBeNull(); // another festival is unaffected
+    await db.q(`UPDATE festivals SET bst_set_at = now() - interval '13 hours' WHERE id=$1`, [w.festivalId]); expect((await bst(p)).minutes).toBeNull();
+  });
   it('delivers announcements only to the chosen audience', async () => {
     const p = await api(await person(w)); const club = await api(w.clubs[0]);
     expect((await admin.post('/announcements', { title: 'Stalls', body: 'Close at ten', category: 'general', audience: 'vendor' }).expect(201)).body.data.recipients).toBe(5);
