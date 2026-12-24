@@ -133,7 +133,7 @@ const OPS: Record<Op, (x: Run) => Promise<void>> = {
   },
   async incident(x) {
     if ((x.stats.incidents ?? 0) >= 10) return;
-    await db.q(`INSERT INTO incidents (festival_id, category, severity, location, description, reporter_id) VALUES ($1,'crowd',$2,'Food Court','Simulated: queue spilling into the walkway',$3)`, [x.world.festivalId, x.r.pick(['low', 'medium', 'high']), x.world.guard.userId]);
+    await db.q(`INSERT INTO incidents (festival_id, category, severity, location, description, reporter_id) VALUES ($1,'crowd',$2,'Mess 1 Food Court','Simulated: queue spilling into the walkway',$3)`, [x.world.festivalId, x.r.pick(['low', 'medium', 'high']), x.world.guard.userId]);
     bump(x, 'incidents'); emit(rooms.ops(x.world.festivalId), 'incidents');
   },
   async queue(x) {

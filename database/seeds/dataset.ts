@@ -5,16 +5,16 @@ import { randomToken, sha256, shortCode } from '../../apps/api/src/security/toke
 import { FIRST, LAST, rng } from './names.ts';
 
 export const VENUES = [
-  ['main-auditorium', 'Main Auditorium', 'Flagship hall with raked seating, full lighting rig and green rooms.', 'North-west quad', 'north', 'auditorium', 'general', 600, 'pamsx', true, 30, 30],
-  ['open-air-theatre', 'Open Air Theatre', 'Stone amphitheatre for headline concerts under the banyan trees.', 'South-west lawns', 'south', 'open_air', 'general', 900, 'amsx', false, 45, 30],
-  ['exhibition-hall', 'Exhibition Hall', 'Daylit gallery space with movable walls.', 'North quad', 'north', 'exhibition', 'general', 250, 'pax', true, 30, 30],
+  ['main-auditorium', 'Main Auditorium', 'Flagship hall with raked seating, full lighting rig and green rooms.', 'Beside the academic block', 'north', 'auditorium', 'general', 600, 'pamsx', true, 30, 30],
+  ['open-air-theatre', 'Rock Garden Stage', 'Open-air stage on the lawns inside the ring road.', 'Rock Garden', 'central', 'open_air', 'general', 900, 'amsx', false, 45, 30],
+  ['exhibition-hall', 'Exhibition Hall', 'Daylit gallery space with movable walls.', 'Academic block, auditorium side', 'north', 'exhibition', 'general', 250, 'pax', true, 30, 30],
   ['lecture-hall-101', 'Lecture Hall 101', 'Tiered lecture theatre with dual projection.', 'Academic block, ground floor', 'north', 'lecture', 'general', 220, 'pamx', true, 10, 10],
   ['seminar-hall-a', 'Seminar Hall A', 'Flat-floor hall with a small platform.', 'Academic block, east wing', 'north', 'seminar', 'general', 200, 'pamsx', true, 15, 15],
-  ['seminar-hall-b', 'Seminar Hall B', 'Compact seminar room, reached by a short flight of steps.', 'Academic block, east wing', 'central', 'seminar', 'general', 120, 'pam', true, 15, 15],
-  ['workshop-lab', 'Workshop Lab', 'Benches, power at every seat and a projector.', 'Innovation centre', 'central', 'lab', 'workshop', 60, 'pax', true, 15, 15],
-  ['gaming-arena', 'Gaming Arena', 'LAN stations, spectator stand and caster desk.', 'Student centre', 'central', 'arena', 'general', 120, 'pamx', true, 30, 15],
-  ['sports-ground', 'Sports Ground', 'Floodlit field with boundary seating.', 'South campus', 'south', 'sports', 'general', 1500, 'amx', false, 30, 30],
-  ['food-court', 'Food Court', 'Shaded seating between the stalls, with a busker corner.', 'Central plaza', 'central', 'food', 'general', 300, 'ax', false, 15, 15],
+  ['seminar-hall-b', 'Seminar Hall B', 'Compact seminar room, reached by a short flight of steps.', 'Academic block, east wing', 'north', 'seminar', 'general', 120, 'pam', true, 15, 15],
+  ['workshop-lab', 'Central Workshop', 'Benches, power at every seat and a projector.', 'West side, south of the auditorium', 'central', 'lab', 'workshop', 60, 'pax', true, 15, 15],
+  ['gaming-arena', 'Gaming Arena', 'LAN stations, spectator stand and caster desk.', 'Student Activity Centre', 'south', 'arena', 'general', 120, 'pamx', true, 30, 15],
+  ['sports-ground', 'Sports Ground', 'Floodlit field with boundary seating.', 'Beside the Student Activity Centre', 'south', 'sports', 'general', 1500, 'amx', false, 30, 30],
+  ['food-court', 'Mess 1 Food Court', 'Shaded seating between the stalls, with a busker corner.', 'Outside Mess 1', 'south', 'food', 'general', 300, 'ax', false, 15, 15],
   ['backstage', 'Artist Backstage', 'Green rooms and artist holding area. Backstage passes only.', 'Behind Main Auditorium', 'north', 'auditorium', 'backstage', 60, 'ax', true, 0, 0],
   ['campus', 'Campus', 'Whole-campus admission through the entry gates.', 'North Gate and East Gate', 'north', 'gate', 'general', 6000, 'x', false, 0, 0],
 ] as const;
@@ -92,7 +92,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
   const kabir = await mk('kabir', 'Kabir Malhotra', 'attendee', { interests: ['Gaming', 'Comedy'] });
   const guard = await mk('security', 'Joseph Kurien', 'security');
   const artist = await mk('guest', 'Mira Solano', 'guest');
-  for (const cp of ['North Gate', 'East Gate', 'Main Auditorium door', 'Gaming Arena door', 'Open Air Theatre door']) await d.q('INSERT INTO checkpoint_assignments VALUES ($1,$2)', [checkpoint[cp], guard.id]);
+  for (const cp of ['North Gate', 'East Gate', 'Main Auditorium door', 'Gaming Arena door', 'Rock Garden Stage door']) await d.q('INSERT INTO checkpoint_assignments VALUES ($1,$2)', [checkpoint[cp], guard.id]);
 
   // ── Programme: every event sits inside an approved booking, so the calendar and schedule agree.
   const eventIds: { id: string; start: Date; end: Date; venue: string; cap: number | null; cat: string; title: string }[] = [];
@@ -115,7 +115,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
   // Two events run around the moment of seeding, so "happening now" has content whatever time the demo is given.
   const hour = new Date(Math.floor(+now / 3_600_000) * 3_600_000);
   await publish({ club: 'canvas', venue: 'exhibition-hall', cat: 'Art', title: 'Living Gallery', perf: 'Canvas Arts Circle', feat: true, cap: null, blurb: 'Student installations that change as people walk through them.', start: plus(hour, -60), end: plus(hour, 300) });
-  if (+now < +at(3, '08:00') || +now > +at(3, '14:00')) await publish({ club: 'resonance', venue: 'food-court', cat: 'Music', title: 'Food Court Sessions', perf: 'Walk-up acoustic sets', feat: false, cap: null, blurb: 'Three songs each, no amps, bring your own chair.', start: plus(hour, -60), end: plus(hour, 180) });
+  if (+now < +at(3, '08:00') || +now > +at(3, '14:00')) await publish({ club: 'resonance', venue: 'food-court', cat: 'Music', title: 'Mess 1 Sessions', perf: 'Walk-up acoustic sets', feat: false, cap: null, blurb: 'Three songs each, no amps, bring your own chair.', start: plus(hour, -60), end: plus(hour, 180) });
 
   // ── Requests that need attention. The first two overlap on purpose.
   await book({ club: 'resonance', venue: 'main-auditorium', title: 'Unplugged Finals', cat: 'Music', purpose: 'Acoustic finals with a seated audience', start: at(3, '10:00'), end: at(3, '12:00'), heads: 420, status: 'pending', needs: 'ams' });
@@ -228,7 +228,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
 
   // ── Operations
   await d.q(`INSERT INTO incidents (festival_id, category, severity, venue_id, location, description, reporter_id, status, created_at) VALUES
-    ($1,'technical','medium',$2,'Workshop Lab, row 3','Two power strips tripped. Benches 9 to 12 have no power.',$4,'open',$5), ($1,'crowd','high',$3,'Gaming Arena entrance','Queue is blocking the corridor to the fire door.',$4,'in_progress',$6)`, [fest, venue['workshop-lab'], venue['gaming-arena'], guard.id, plus(now, -18), plus(now, -42)]);
+    ($1,'technical','medium',$2,'Central Workshop, row 3','Two power strips tripped. Benches 9 to 12 have no power.',$4,'open',$5), ($1,'crowd','high',$3,'Gaming Arena entrance','Queue is blocking the corridor to the fire door.',$4,'in_progress',$6)`, [fest, venue['workshop-lab'], venue['gaming-arena'], guard.id, plus(now, -18), plus(now, -42)]);
   await d.q(`INSERT INTO incidents (festival_id, category, severity, location, description, reporter_id, status, resolution, created_at, resolved_at) VALUES ($1,'lost_found','low','Help desk, north gate','Blue backpack handed in.',$2,'resolved','Returned to its owner after ID check.',$3,$4)`, [fest, guard.id, plus(now, -300), plus(now, -240)]);
   await d.q(`INSERT INTO announcements (festival_id, title, body, category, audience, recipients, created_by, created_at) VALUES ($1,'Welcome to AURA','Gates open at 09:00. Water points are beside every help desk.','general','everyone',$2,$3,$4), ($1,'Gaming Arena is busy','Expect a wait at the door. The finals are also on the food court screen.','capacity','attendee',$2,$3,$5)`, [fest, o.attendees + 2, admin.id, plus(now, -900), plus(now, -30)]);
   await d.q(`INSERT INTO notifications (festival_id, user_id, kind, title, body, created_at) SELECT $1::uuid, u, 'announcement:general', 'Welcome to AURA', 'Gates open at 09:00. Water points are beside every help desk.', $3::timestamptz FROM unnest($2::uuid[]) u UNION ALL SELECT $1::uuid, u, 'announcement:capacity', 'Gaming Arena is busy', 'Expect a wait at the door. The finals are also on the food court screen.', $4::timestamptz FROM unnest($5::uuid[]) u`, [fest, [aanya.id, kabir.id, music.id, tech.id, rolls.id, guard.id, artist.id], plus(now, -900), plus(now, -30), [aanya.id, kabir.id]]);
