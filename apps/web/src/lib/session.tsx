@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import type { Role } from '@festos/shared';
+import { can, type Power, type Role } from '@festos/shared';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, festivalOverride, NetworkError, setCsrf, setFestivalOverride } from './api';
 import { setTimezone } from './format';
@@ -11,7 +11,10 @@ interface Session { user: User | null; ready: boolean; offline: boolean; accept:
 const Ctx = createContext<Session>(null!);
 export const useSession = () => useContext(Ctx);
 export const useUser = () => useContext(Ctx).user!;
-export const HOME: Record<Role, string> = { attendee: '/app', club: '/club', vendor: '/vendor', admin: '/admin', security: '/security', guest: '/guest' };
+export const HOME: Record<Role, string> = { attendee: '/app', club: '/club', vendor: '/vendor', admin: '/admin', su_president: '/admin', su_gensec: '/admin', su_cultsec: '/admin', security: '/security', guest: '/guest' };
+/** What each festival office page needs. The menu, the links and the page guard all read this; the server checks again. */
+const PAGE: Record<string, Power> = { fest: 'fest', scanner: 'fest', guests: 'programme', bookings: 'bookings', calendar: 'bookings', venues: 'venues', finance: 'money', vendors: 'money', incidents: 'incidents', announcements: 'announce', users: 'system', security: 'system', audit: 'system', settings: 'system', festpulse: 'system', demo: 'system' };
+export const canOpen = (role: Role, path: string) => { const p = PAGE[path.replace(/^\/admin\/?/, '').split(/[/?]/)[0]]; return !p || can(role, p); };
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null); const [ready, setReady] = useState(false); const [offline, setOffline] = useState(false);

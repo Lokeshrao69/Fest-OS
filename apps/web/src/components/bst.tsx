@@ -1,3 +1,4 @@
+import { can } from '@festos/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock } from 'lucide-react';
 import { useState } from 'react';
@@ -11,10 +12,10 @@ interface Bst { minutes: number | null; setAt: string | null; setBy: string | nu
 const useBst = () => { const { user } = useSession(); return useQuery({ queryKey: ['bst'], queryFn: () => api.get<Bst>('/bst'), enabled: !!user, refetchInterval: 60_000 }).data; };
 const late = (m: number) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
 
-/** Sits above every signed-in screen. The admin and club organisers can change it. */
+/** Sits above every signed-in screen. The festival office and Club Presidents can change it. */
 export function BstBar() {
   const { user } = useSession(); const b = useBst(); const [open, setOpen] = useState(false); if (!user || !b) return null;
-  const m = b.minutes; const edit = user.role === 'admin' || user.role === 'club';
+  const m = b.minutes; const edit = can(user.role, 'bst');
   return <section aria-label="BST" className={clsx('no-print flex min-h-10 items-center gap-x-3 px-4 py-1.5 text-sm', m ? 'bg-warn-fill text-[#14162e]' : 'bg-sunken text-ink')}>
     <Clock className="size-4 shrink-0" aria-hidden /><p className="num shrink-0 text-base font-bold" data-testid="bst">BST {m ? `+${late(m)}` : m === 0 ? 'on time' : 'not set'}</p>
     <p className="min-w-0 flex-1 truncate">{b.next && m ? <>Next about <b className="num font-semibold">{time(b.next.expectedAt)}</b>: {b.next.title}<span className="hidden sm:inline"> (listed for {time(b.next.startTime)})</span></> : m !== null && b.setAt && `Updated ${ago(b.setAt)}`}</p>

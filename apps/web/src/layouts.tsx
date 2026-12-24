@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Role } from '@festos/shared';
+import { ROLE_LABEL, type Role } from '@festos/shared';
 import { Activity, BadgeCheck, Bell, BookOpenCheck, CalendarDays, CalendarRange, ChartColumn, ClipboardList, Compass, FlaskConical, Gauge, History, House, Landmark, LogOut, Map, Megaphone, Menu as MenuIcon, Moon, ScanLine, Settings, ShieldCheck, Siren, Store, Sun, Ticket, UserRound, Users, UtensilsCrossed, WalletCards, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
@@ -8,7 +8,7 @@ import { Mark, Wordmark } from './components/brand';
 import { clsx, IconButton } from './components/ui';
 import { api } from './lib/api';
 import { ConnectionStatus, useLink } from './lib/live';
-import { useSession, useUser } from './lib/session';
+import { canOpen, HOME, useSession, useUser } from './lib/session';
 
 export function ThemeToggle() {
   const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark');
@@ -33,26 +33,27 @@ export function AttendeeLayout() {
 
 type Nav = [string, string, LucideIcon][];
 const NAV: Partial<Record<Role, { label?: string; items: Nav }[]>> = {
-  club: [{ items: [['', 'Overview', House], ['calendar', 'Venue calendar', CalendarRange], ['bookings', 'Bookings', ClipboardList], ['events', 'Events', CalendarDays], ['guests', 'Guests', Users], ['map', 'Campus map', Map], ['report', 'Report an issue', Siren]] }],
-  vendor: [{ items: [['', 'Sell', Store], ['payments', 'Payments', WalletCards], ['sales', 'Sales', ChartColumn], ['menu', 'Menu', UtensilsCrossed], ['stall', 'Stall', Settings], ['report', 'Report an issue', Siren]] }],
-  security: [{ items: [['', 'Scan', ScanLine], ['recent', 'Recent scans', History], ['occupancy', 'Occupancy', Gauge], ['incidents', 'Incidents', Siren]] }],
+  club: [{ items: [['', 'Overview', House], ['calendar', 'Venue calendar', CalendarRange], ['bookings', 'Bookings', ClipboardList], ['events', 'Events', CalendarDays], ['guests', 'Guests', Users], ['map', 'Campus map', Map], ['pass', 'My pass', Ticket], ['report', 'Report an issue', Siren]] }],
+  vendor: [{ items: [['', 'Sell', Store], ['payments', 'Payments', WalletCards], ['sales', 'Sales', ChartColumn], ['menu', 'Menu', UtensilsCrossed], ['stall', 'Stall', Settings], ['pass', 'My pass', Ticket], ['report', 'Report an issue', Siren]] }],
+  security: [{ items: [['', 'Scan', ScanLine], ['recent', 'Recent scans', History], ['occupancy', 'Occupancy', Gauge], ['incidents', 'Incidents', Siren], ['pass', 'My pass', Ticket]] }],
   admin: [
     { label: 'Live', items: [['', 'Command centre', Gauge], ['map', 'Campus map', Map], ['incidents', 'Incidents', Siren], ['announcements', 'Announcements', Megaphone]] },
-    { label: 'Fest', items: [['fest', 'Fest', BadgeCheck], ['scanner', 'Scanner', ScanLine], ['guests', 'Guests', Users]] },
+    { label: 'Fest', items: [['fest', 'Fest', BadgeCheck], ['scanner', 'Scanner', ScanLine], ['guests', 'Guests', Users], ['pass', 'My pass', Ticket]] },
     { label: 'Programme', items: [['bookings', 'Booking requests', ClipboardList], ['calendar', 'Calendar', CalendarRange], ['venues', 'Venues', Landmark]] },
     { label: 'Money', items: [['finance', 'Finance', WalletCards], ['vendors', 'Stalls', Store]] },
     { label: 'Control', items: [['users', 'People and roles', UserRound], ['security', 'Security', ShieldCheck], ['audit', 'Audit log', BookOpenCheck], ['settings', 'Settings', Settings]] },
     { label: 'Demonstration', items: [['festpulse', 'FestPulse', Activity], ['demo', 'Demo guide', FlaskConical]] },
   ],
 };
-const TITLE: Partial<Record<Role, string>> = { club: 'Club workspace', vendor: 'Stall terminal', security: 'Checkpoint', admin: 'Operations' };
+/** The festival office shares one menu. Each role sees only the pages it can open. */
+const navFor = (role: Role) => (NAV[role] ?? NAV.admin!).map((g) => ({ ...g, items: g.items.filter(([to]) => HOME[role] !== '/admin' || canOpen(role, to)) })).filter((g) => g.items.length);
 export function WorkLayout() {
-  const user = useUser(); const { signOut, switchFestival } = useSession(); const go = useNavigate(); const at = useLocation(); const [open, setOpen] = useState(false); const base = `/${user.role}`;
+  const user = useUser(); const { signOut, switchFestival } = useSession(); const go = useNavigate(); const at = useLocation(); const [open, setOpen] = useState(false); const base = HOME[user.role];
   useEffect(() => setOpen(false), [at.pathname]);
   const who = user.clubs?.[0]?.name ?? user.vendors?.[0]?.name ?? user.fullName; const simulated = user.festival.kind === 'simulation';
   const side = <><div className="flex h-16 items-center justify-between px-4"><Link to={base}><Wordmark /></Link><IconButton label="Close menu" className="text-white/80 hover:bg-white/10 hover:text-white lg:hidden" onClick={() => setOpen(false)}><X className="size-5" /></IconButton></div>
-    <div className="px-4 pb-3"><p className="truncate font-medium">{who}</p><p className="text-sm text-white/65">{TITLE[user.role]}, {user.festival.name}</p></div>
-    <nav aria-label="Main" className="flex-1 overflow-y-auto px-2 pb-4">{NAV[user.role]!.map((g, i) => <div key={i} className="mb-3">{g.label && <p className="px-3 pt-2 pb-1 text-[13px] text-white/60">{g.label}</p>}{g.items.map(([to, l, I]) => <NavLink key={to} to={to ? `${base}/${to}` : base} end={!to} className={({ isActive }) => clsx('flex h-10 items-center gap-3 rounded-lg px-3 text-[15px]', isActive ? 'bg-white font-medium text-[#14162e]' : 'text-white/85 hover:bg-white/10')}><I className="size-[18px]" />{l}</NavLink>)}</div>)}</nav>
+    <div className="px-4 pb-3"><p className="truncate font-medium">{who}</p><p className="text-sm text-white/65">{ROLE_LABEL[user.role]}, {user.festival.name}</p></div>
+    <nav aria-label="Main" className="flex-1 overflow-y-auto px-2 pb-4">{navFor(user.role).map((g, i) => <div key={i} className="mb-3">{g.label && <p className="px-3 pt-2 pb-1 text-[13px] text-white/60">{g.label}</p>}{g.items.map(([to, l, I]) => <NavLink key={to} to={to ? `${base}/${to}` : base} end={!to} className={({ isActive }) => clsx('flex h-10 items-center gap-3 rounded-lg px-3 text-[15px]', isActive ? 'bg-white font-medium text-[#14162e]' : 'text-white/85 hover:bg-white/10')}><I className="size-[18px]" />{l}</NavLink>)}</div>)}</nav>
     <button className="m-2 flex h-11 items-center gap-3 rounded-lg px-3 text-white/85 hover:bg-white/10" onClick={() => void signOut().then(() => go('/login'))}><LogOut className="size-[18px]" />Sign out</button></>;
   return <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]"><Skip />
     <aside className="no-print sticky top-0 hidden h-dvh flex-col bg-night text-[#f7f3ea] lg:flex">{side}</aside>
