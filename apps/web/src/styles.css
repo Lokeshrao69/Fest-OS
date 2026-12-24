@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import '@fontsource-variable/bricolage-grotesque';
+
+:root {
+  color-scheme: light;
+  --paper: #f7f3ea; --surface: #fffdf8; --sunken: #eee8db; --line: #ddd5c4; --line-strong: #b9b09c;
+  --ink: #14162e; --ink-2: #44475f; --ink-3: #62647b;
+  --accent: #4a3aff; --accent-fill: #4a3aff; --accent-hover: #3829dc; --accent-soft: #e7e3ff; --on-accent: #ffffff;
+  --good: #0a6b60; --good-fill: #0b7d70; --good-soft: #d5efe9; --warn: #7a4e00; --warn-fill: #e9a81c; --warn-soft: #fbe9c0; --bad: #ab2027; --bad-fill: #c42b32; --bad-soft: #f9dcd8;
+  --series-1: #4a3aff; --series-2: #c4561b; --night: #14162e;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0e1023; --surface: #171a33; --sunken: #0a0c1b; --line: #2a2e50; --line-strong: #4a4f7a;
+  --ink: #f4f0e6; --ink-2: #c0c1d6; --ink-3: #9a9cb8;
+  --accent: #a79eff; --accent-fill: #5a4bff; --accent-hover: #6d60ff; --accent-soft: #262455; --on-accent: #ffffff;
+  --good: #46d3bd; --good-fill: #14877a; --good-soft: #103b3b; --warn: #f6c65b; --warn-fill: #e9a81c; --warn-soft: #3e3216; --bad: #ff9a92; --bad-fill: #cf3a40; --bad-soft: #45202b;
+  --series-1: #7d70ff; --series-2: #d0672c; --night: #0a0c1b;
+}
+@theme inline {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --font-display: 'Bricolage Grotesque Variable', 'Geist Variable', sans-serif;
+  --color-paper: var(--paper); --color-surface: var(--surface); --color-sunken: var(--sunken); --color-line: var(--line); --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink); --color-ink-2: var(--ink-2); --color-ink-3: var(--ink-3); --color-night: var(--night);
+  --color-accent: var(--accent); --color-accent-fill: var(--accent-fill); --color-accent-hover: var(--accent-hover); --color-accent-soft: var(--accent-soft); --color-on-accent: var(--on-accent);
+  --color-good: var(--good); --color-good-fill: var(--good-fill); --color-good-soft: var(--good-soft); --color-warn: var(--warn); --color-warn-fill: var(--warn-fill); --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad); --color-bad-fill: var(--bad-fill); --color-bad-soft: var(--bad-soft);
+}
+@layer base {
+  html { background: var(--paper); color: var(--ink); font-family: var(--font-sans); -webkit-text-size-adjust: 100%; }
+  body { min-height: 100dvh; font-size: 15px; line-height: 1.5; }
+  h1, h2, h3 { text-wrap: balance; }
+  h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+  h2 { font-weight: 600; font-size: 1.0625rem; line-height: 1.35; }
+  button, [role='button'], summary { cursor: pointer; } button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: var(--accent-fill); color: #fff; }
+}
+@utility num { font-variant-numeric: tabular-nums; }
+/* A torn-ticket edge: the one recurring festival motif, used on passes, receipts and event stubs. */
+@utility perforated { -webkit-mask: radial-gradient(circle 5px at 0 50%, #0000 98%, #000) 0 0 / 51% 16px repeat-y, radial-gradient(circle 5px at 100% 50%, #0000 98%, #000) 100% 0 / 51% 16px repeat-y; mask: radial-gradient(circle 5px at 0 50%, #0000 98%, #000) 0 0 / 51% 16px repeat-y, radial-gradient(circle 5px at 100% 50%, #0000 98%, #000) 100% 0 / 51% 16px repeat-y; }
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+@keyframes sheet { from { transform: translateY(24px); opacity: 0; } }
+@keyframes pulse-dot { 50% { opacity: 0.35; } }
+@utility animate-pop { animation: pop 0.18s ease-out; }
+@utility animate-sheet { animation: sheet 0.2s ease-out; }
+@utility animate-live { animation: pulse-dot 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+@media print { .no-print { display: none !important; } body { background: #fff; } }
+
+.fc { --fc-border-color: var(--line); --fc-today-bg-color: color-mix(in srgb, var(--accent-soft) 45%, transparent); --fc-page-bg-color: var(--surface); --fc-now-indicator-color: var(--bad-fill); font-size: 13px; }
+.fc .fc-event { border-radius: 5px; padding: 1px 4px; border-width: 1px; box-shadow: none; cursor: pointer; }
+.fc .fc-timegrid-slot { height: 1.55em; } .fc .fc-col-header-cell-cushion, .fc .fc-timegrid-slot-label-cushion { color: var(--ink-2); font-weight: 500; padding: 6px; }
+.recharts-surface:focus { outline: none; }

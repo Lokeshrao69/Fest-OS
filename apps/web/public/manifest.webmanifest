@@ -1,0 +1,1 @@
+{ "name": "FestOS", "short_name": "FestOS", "description": "One campus. One fest. One operating system.", "start_url": "/", "display": "standalone", "background_color": "#f7f3ea", "theme_color": "#14162e", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }] }
