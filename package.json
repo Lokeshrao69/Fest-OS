@@ -4,8 +4,13 @@
   "private": true,
   "description": "FestOS - One campus. One fest. One operating system.",
   "type": "module",
-  "engines": { "node": ">=22.12" },
-  "workspaces": ["packages/*", "apps/*"],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "setup": "node scripts/setup-env.mjs",
     "db:start": "node scripts/dev-postgres.mjs",
@@ -16,7 +21,7 @@
     "dev": "concurrently -k -n api,web -c blue,magenta \"npm run dev -w @festos/api\" \"npm run dev -w @festos/web\"",
     "build": "npm run build -w @festos/web && npm run build -w @festos/api",
     "start": "node apps/api/dist/server.js",
-    "typecheck": "concurrently -g \"tsc -p apps/api --noEmit\" \"tsc -p apps/web --noEmit\"",
+    "typecheck": "concurrently -g \"tsc -p apps/api --noEmit\" \"tsc -p apps/web --noEmit\" \"tsc -p tests --noEmit\"",
     "lint": "eslint .",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
@@ -27,6 +32,7 @@
     "check": "npm run typecheck && npm run lint && npm test && npm run build"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.0.0",

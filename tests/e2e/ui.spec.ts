@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { as } from './support';
-/** Opens every screen at phone, tablet and desktop width and fails on sideways scrolling, console errors or failed requests. */
+/** Opens every screen at phone, tablet and desktop width and fails on sideways scrolling, console errors, failed requests or WCAG 2.1 AA violations that axe can detect, in both themes. */
 const ROUTES: Record<string, string[]> = {
   '': ['/', '/login', '/register', '/schedule', '/nowhere'],
   kabir: ['/app', '/app/events', '/app/plan', '/app/wallet', '/app/pay', '/app/pass', '/app/map', '/app/notifications', '/app/profile', '/app/report'],
@@ -22,6 +23,7 @@ for (const [who, paths, part] of GROUPS) test(`screens fit and stay quiet: ${who
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(120);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (over > 0) problems.push(`${path} at ${w}px overflows by ${over}px`);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${(who + path).replace(/[^a-z0-9]+/gi, '-')}-${w}.png`, fullPage: true });
-  } }
+  } for (const theme of ['light', 'dark']) { await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme); await page.waitForTimeout(250); const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze(); for (const v of violations) problems.push(`${path} ${theme} ${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} ${n.any[0]?.message ?? ''}`).join(' | ')}`); }
+  }
   expect(problems).toEqual([]);
 });

@@ -1,0 +1,1 @@
+{ "extends": "../tsconfig.base.json", "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["node"], "paths": { "@festos/shared": ["../packages/shared/src/index.ts"] } }, "include": ["e2e", "screenshots", "../playwright.config.ts", "../playwright.screenshots.config.ts", "../scripts/test-server.ts"] }
