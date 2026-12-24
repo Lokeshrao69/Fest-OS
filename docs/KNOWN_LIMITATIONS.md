@@ -17,7 +17,7 @@
 - **Pass QR codes are static** until revoked or regenerated. A screenshot works for whoever arrives first.
 - **Queue times need help from stalls.** Without a recent headcount from the stall and enough recent orders, the app says it does not have enough data.
 - **Suggestions are rules, not machine learning.** Each venue and event suggestion states its reasons.
-- **The campus map is a drawing** of a fictional campus. There is no indoor positioning, and a new festival's venues do not appear on it until map positions are assigned in the database.
+- **The campus map is a schematic** of BITS Pilani Hyderabad, not a survey. The academic side is enlarged, room positions inside the academic block, gates, first aid points and exits are placeholders to confirm, and walking times are approximate. There is no indoor positioning, and a new festival's venues do not appear on it until map positions are assigned in the database.
 - **One festival per deployment.** The schema allows more; the public pages show one.
 
 ## Technical

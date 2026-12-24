@@ -19,7 +19,7 @@ Commits carry no AI attribution line, at the project owner's request. This page 
 | Database schema, constraints, triggers | Yes | Integration tests on real PostgreSQL, including direct SQL that bypasses the app |
 | API and services | Yes | 76 integration tests, load test, attack lab |
 | Web app and visual design | Yes | 21 browser tests, axe scans, screenshots reviewed by the AI |
-| Venue, itinerary and queue logic | Yes | 26 unit tests |
+| Venue, itinerary and queue logic | Yes | 27 unit tests |
 | Seed data: names, events, stalls | Yes, fictional | Ledger reconciliation at seed time |
 | Docker, compose, CI | Yes | **Not run yet** |
 | Documentation and pitch | Yes | Numbers copied from recorded runs |
@@ -32,7 +32,7 @@ The app itself contains no AI or machine-learning features. Its suggestions are 
 
 **Proposed and chosen by the AI under the brief's instruction to proceed without approval:** modular monolith, no ORM, opaque database sessions, one holds table for bookings and maintenance, socket messages as hints, one origin in production, no offline payments, CSS animation instead of Framer Motion, and the visual design.
 
-**Changed by the project owner during the work:** commit practice (small, systematic commits without AI attribution).
+**Changed by the project owner during the work:** commit practice (small, systematic commits without AI attribution), and the campus map, now laid out like their own campus with stalls at Mess 1 and in the academic block.
 
 ## For the team to complete
 

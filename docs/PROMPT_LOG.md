@@ -2747,3 +2747,9 @@ The result should feel like a startup-quality product that a university festival
 ## Prompt 2 (2026-12-24 08:26 UTC): commit practice
 
 > also when you commit i dont want claude in contributors, also commit frequently, it hsoulnt look like you commited everything at once, it should be systematic with good commit messages etc
+
+## Prompt 3 (2026-12-24): campus map
+
+Sent with a Google Maps screenshot of the BITS Pilani Hyderabad campus, which is not included here.
+
+> this is my college layout and during fests normally the coupon stalls are near mess1 and in acad block which is near auditorium, so if you can make the map according to that

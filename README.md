@@ -120,7 +120,7 @@ One process serves everything from one origin. Live messages say only *what* cha
 
 Measured on one laptop on 24 December 2026. Details and caveats are in [TEST_RESULTS.md](docs/TEST_RESULTS.md).
 
-- 102 unit and integration tests and 21 browser tests pass.
+- 103 unit and integration tests and 21 browser tests pass.
 - 20 payment codes sent 20 times each at once: 400 requests, **20 charges**.
 - 200 approvals for 40 contested slots: **40 approved**, no overlaps.
 - 60 passes scanned 5 times each at once: **60 admissions**.
@@ -136,7 +136,7 @@ Server-side role and ownership checks, Argon2id passwords, revocable sessions, C
 
 Money is simulated, nothing is emailed, and the Docker setup, CI and a real phone camera are not yet verified. Full list: [KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
-Next: a licensed payment partner, rotating pass codes, a map editor for other campuses, email or SMS delivery, campus single sign-on, regional languages, and multi-instance support.
+Next: a licensed payment partner, rotating pass codes, a map editor, email or SMS delivery, campus single sign-on, regional languages, and multi-instance support.
 
 ## AI disclosure
 
