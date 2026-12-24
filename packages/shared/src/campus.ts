@@ -17,7 +17,7 @@ export const PATHS: { a: string; b: string; steps?: boolean }[] = [
   { a: 'stall-1', b: 'food-court' }, { a: 'stall-2', b: 'food-court' }, { a: 'stall-3', b: 'food-court' }, { a: 'stall-4', b: 'food-court' }, { a: 'stall-5', b: 'j-w' }, { a: 'stall-6', b: 'j-se' },
 ];
 export const FOOTPRINTS: Record<string, { w: number; h: number; round?: boolean }> = {
-  'main-auditorium': { w: 170, h: 104 }, 'exhibition-hall': { w: 92, h: 60 }, 'lecture-hall-101': { w: 112, h: 58 }, 'seminar-hall-a': { w: 92, h: 60 }, 'seminar-hall-b': { w: 92, h: 60 }, 'workshop-lab': { w: 96, h: 66 },
+  'main-auditorium': { w: 170, h: 104 }, 'exhibition-hall': { w: 108, h: 72 }, 'lecture-hall-101': { w: 122, h: 72 }, 'seminar-hall-a': { w: 110, h: 72 }, 'seminar-hall-b': { w: 110, h: 72 }, 'workshop-lab': { w: 108, h: 74 },
   'gaming-arena': { w: 122, h: 84 }, 'food-court': { w: 116, h: 78 }, 'open-air-theatre': { w: 176, h: 108, round: true }, 'sports-ground': { w: 236, h: 100, round: true }, 'gate-north': { w: 78, h: 30 }, 'gate-east': { w: 60, h: 36 },
 };
 export const SERVICES: { kind: 'first_aid' | 'help' | 'exit'; label: string; x: number; y: number }[] = [
