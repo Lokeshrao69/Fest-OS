@@ -45,6 +45,8 @@ export const VENDORS = [
   ['wok-this-way', 'Wok This Way', 'Indo-Chinese', 'S4', 'stall-4', [['Hakka Noodles', 110, 'Mains', 1], ['Chilli Chicken', 160, 'Mains', 0], ['Veg Momos', 80, 'Snacks', 1], ['Iced Tea', 45, 'Drinks', 1]]],
   ['frost-bite', 'Frostbite Creamery', 'Desserts', 'S5', 'stall-5', [['Mango Kulfi', 60, 'Desserts', 1], ['Brownie Sundae', 130, 'Desserts', 1], ['Cold Coffee', 80, 'Drinks', 1]]],
   ['merch-stand', 'AURA Merch Stand', 'Merchandise', 'S6', 'stall-6', [['AURA T-shirt', 399, 'Apparel', 1], ['Enamel Pin', 99, 'Accessories', 1], ['Sticker Pack', 49, 'Accessories', 1]]],
+  // Wallets are redeemed at events the same way as at stalls: this counter sells paid entry and workshop kits.
+  ['event-counter', 'AURA Event Counter', 'Event entry and kits', 'E1', null, [['Rocket Cup Team Entry', 150, 'Event entry', 1], ['Screen Print Kit', 200, 'Workshop kits', 1], ['Cook-off Ingredients', 120, 'Workshop kits', 1]]],
 ] as const;
 /** day, start, end, venue, club, category, title, performer, featured, registration capacity, blurb */
 type Ev = [number, string, string, string, string, Interest, string, string | null, boolean, number | null, string];
@@ -95,22 +97,23 @@ export async function seedAura(d: Db, o: SeedOptions) {
   for (const [slug, name, cat] of CLUBS) club[slug] = (await d.one('INSERT INTO clubs (festival_id, slug, name, category, description, contact) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [fest, slug, name, cat, `${name} runs ${cat.toLowerCase()} programming at AURA.`, `${slug}@clubs.example`]))!.id;
   const vendor: { id: string; items: { id: string; name: string; paise: number }[]; acct: string }[] = [];
   for (const [i, [slug, name, cuisine, code, node, items]] of VENDORS.entries()) {
-    const id = (await d.one(`INSERT INTO vendors (festival_id, slug, name, cuisine, description, stall_code, map_node, queue_people, queue_updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, [fest, slug, name, cuisine, `${cuisine} at stall ${code}.`, code, node, i === 4 ? null : r.int(2, 14), i === 4 ? null : plus(now, -r.int(1, 8))]))!.id;
+    const id = (await d.one(`INSERT INTO vendors (festival_id, slug, name, cuisine, description, stall_code, map_node, queue_people, queue_updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, [fest, slug, name, cuisine, `${cuisine} at ${code === 'E1' ? 'the event desk' : `stall ${code}`}.`, code, node, i === 4 ? null : r.int(2, 14), i === 4 ? null : plus(now, -r.int(1, 8))]))!.id;
     const menu = [];
     for (const [n, rupees, cat, veg] of items) menu.push({ id: (await d.one('INSERT INTO vendor_items (vendor_id, name, category, price_paise, is_veg) VALUES ($1,$2,$3,$4,$5) RETURNING id', [id, n, cat, rupees * 100, !!veg]))!.id as string, name: n, paise: rupees * 100 });
     vendor.push({ id, items: menu, acct: (await d.one(`INSERT INTO ledger_accounts (festival_id, kind, vendor_id) VALUES ($1,'vendor_proceeds',$2) RETURNING id`, [fest, id]))!.id });
   }
 
   const mk = (email: string, fullName: string, role: Role, x: { clubId?: string; vendorId?: string; interests?: string[] } = {}) => createUser(d, { email: `${email}@demo.festos.example`, fullName, role, festivalId: fest, passwordHash: o.passwordHash, isDemo: true, ...x });
-  const admin = await mk('admin', 'Nandini Rao', 'admin');
+  const admin = await mk('admin', 'Lokesh Rao', 'admin');
   const music = await mk('music.club', 'Vikram Sethi', 'club', { clubId: club.resonance });
   const tech = await mk('tech.club', 'Leela Mathew', 'club', { clubId: club.binary });
   const rolls = await mk('rolls.vendor', 'Imran Shaikh', 'vendor', { vendorId: vendor[1].id });
   await mk('dosa.vendor', 'Sudha Raman', 'vendor', { vendorId: vendor[0].id });
+  await mk('event.vendor', 'Farah Quadri', 'vendor', { vendorId: vendor[6].id });
   const aanya = await mk('aanya', 'Aanya Krishnan', 'attendee', { interests: ['Music', 'Technology', 'Food'] });
   const kabir = await mk('kabir', 'Kabir Malhotra', 'attendee', { interests: ['Gaming', 'Comedy'] });
   const guard = await mk('security', 'Joseph Kurien', 'security');
-  const artist = await mk('guest', 'Mira Solano', 'guest');
+  const artist = await mk('guest', 'Drake', 'guest');
   for (const id of Object.values(checkpoint)) await d.q('INSERT INTO checkpoint_assignments VALUES ($1,$2)', [id, guard.id]);
 
   // ── Programme: every event sits inside an approved booking, so the calendar and schedule agree.
@@ -163,6 +166,9 @@ export async function seedAura(d: Db, o: SeedOptions) {
     await d.q('INSERT INTO event_favourites (event_id, user_id) SELECT $1, unnest($2::uuid[])', [e.id, [...fav]]);
     await d.q('INSERT INTO itinerary_items (event_id, user_id) SELECT $1, unnest($2::uuid[]) ON CONFLICT DO NOTHING', [e.id, [...new Set([...who, ...fav])]]);
   }
+
+  // Kabir likes gaming, so the finals are always in the demo plan, whatever the random picks above gave.
+  for (const table of ['event_favourites', 'itinerary_items']) await d.q(`INSERT INTO ${table} (event_id, user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [eventIds.find((e) => e.title === 'Rocket Cup: Finals')!.id, kabir.id]);
 
   // ── Financial history. Real ledger postings with past timestamps, so reconciliation covers it.
   const funding = (await d.one(`SELECT id FROM ledger_accounts WHERE festival_id=$1 AND kind='mock_funding'`, [fest]))!.id as string;
@@ -235,7 +241,7 @@ export async function seedAura(d: Db, o: SeedOptions) {
     const p = (await d.one(`INSERT INTO passes (festival_id, guest_id, holder_name, pass_type, serial, zones, valid_from, valid_until) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, [fest, id, name, category, `${category.slice(0, 3).toUpperCase()}-${shortCode(4)}-${shortCode(4)}`, PASS_ZONES[category], plus(at(0, '00:00'), -720), at(4, '06:00')]))!.id;
     return p as string;
   };
-  await guest('Mira Solano', 'performer', 'DJ Meridian: Closing Set', 'accepted', { user: artist.id, club: 'resonance', notes: 'Fee settled outside FestOS.' });
+  await guest('Drake', 'performer', 'DJ Meridian: Closing Set', 'accepted', { user: artist.id, club: 'resonance', notes: 'Fee settled outside FestOS.' });
   const ila = await guest('Dr. Ila Marchetti-Rao', 'speaker', 'How Search Engines Forget', 'accepted', { club: 'binary' });
   if (ila) await enter(ila, 'campus', plus(now, -55));
   const tess = await guest('Tess Okonkwo-Lind', 'performer', 'The Paper Lanterns, Live', 'accepted', { club: 'resonance' });
