@@ -1,0 +1,36 @@
+name: CI
+on: { push: { branches: [main] }, pull_request: {} }
+permissions: { contents: read }
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_USER: festos, POSTGRES_PASSWORD: festos, POSTGRES_DB: festos_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U festos -d festos_test" --health-interval 5s --health-retries 20
+    env: { PW_CHANNEL: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      # The embedded PostgreSQL binaries are for laptops without Docker. CI uses the service above.
+      - run: npm ci --ignore-scripts && npm rebuild esbuild
+      - run: npm run setup
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright, path: test-results }
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t festos .
